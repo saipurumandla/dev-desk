@@ -36,5 +36,5 @@ def test_load_empty_txt(tmp_path: Path):
 
 def test_load_unicode(tmp_path: Path):
     f = tmp_path / "unicode.txt"
-    f.write_text("こんにちは world")
+    f.write_text("こんにちは world", encoding="utf-8")
     assert "こんにちは" in load_file(f)
