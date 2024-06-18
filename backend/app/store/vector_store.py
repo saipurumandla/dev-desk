@@ -5,10 +5,10 @@ from app.ingest.chunker import Chunk
 
 logger = logging.getLogger(__name__)
 
-_client: chromadb.PersistentClient | None = None
+_client: chromadb.ClientAPI | None = None
 
 
-def get_client() -> chromadb.PersistentClient:
+def get_client() -> chromadb.ClientAPI:
     global _client
     if _client is None:
         settings.chroma_path.mkdir(parents=True, exist_ok=True)
