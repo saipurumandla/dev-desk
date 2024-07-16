@@ -1,6 +1,6 @@
 import logging
 from openai import OpenAI
-from app.ingest.chunker import Chunk
+from app.models.chunk import Chunk
 
 logger = logging.getLogger(__name__)
 

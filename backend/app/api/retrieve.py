@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, field_validator
 from app.retrieve.retriever import retrieve
-from app.ingest.chunker import Chunk
+from app.models.chunk import Chunk
 
 router = APIRouter()
 

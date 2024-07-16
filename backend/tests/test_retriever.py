@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import patch
 from app.retrieve.retriever import retrieve
-from app.ingest.chunker import Chunk
+from app.models.chunk import Chunk
 
 
 def _raw(source: str, idx: int, distance: float = 0.2) -> dict:

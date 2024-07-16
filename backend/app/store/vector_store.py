@@ -1,7 +1,7 @@
 import logging
 import chromadb
 from app.config import settings
-from app.ingest.chunker import Chunk
+from app.models.chunk import Chunk
 
 logger = logging.getLogger(__name__)
 

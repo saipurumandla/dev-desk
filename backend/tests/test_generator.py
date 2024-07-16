@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import MagicMock, patch
 from app.llm.generator import generate_answer
-from app.ingest.chunker import Chunk
+from app.models.chunk import Chunk
 
 
 def _chunk(idx: int) -> Chunk:

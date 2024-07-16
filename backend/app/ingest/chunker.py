@@ -1,14 +1,5 @@
 import hashlib
-from dataclasses import dataclass, field
-
-
-@dataclass(frozen=True)
-class Chunk:
-    id: str
-    text: str
-    source: str
-    chunk_idx: int
-    score: float | None = None
+from app.models.chunk import Chunk
 
 
 def chunk_text(
@@ -32,12 +23,9 @@ def chunk_text(
     while start < len(words):
         end = start + chunk_size
         window = words[start:end]
-        text_slice = " ".join(window)
         idx = len(chunks)
         chunk_id = hashlib.sha256(f"{source}{idx}".encode()).hexdigest()
-        chunks.append(
-            Chunk(id=chunk_id, text=text_slice, source=source, chunk_idx=idx)
-        )
+        chunks.append(Chunk(id=chunk_id, text=" ".join(window), source=source, chunk_idx=idx))
         if end >= len(words):
             break
         start = end - overlap

@@ -1,6 +1,6 @@
 import hashlib
 import logging
-from app.ingest.chunker import Chunk
+from app.models.chunk import Chunk
 from app.embed.embedder import embed_texts
 from app.store.vector_store import query_collection
 
