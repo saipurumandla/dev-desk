@@ -3,6 +3,7 @@ import pytest
 from pathlib import Path
 from app.ingest.log_parser import LogParser
 from app.ingest.ticket_parser import TicketParser
+from app.ingest.markdown_parser import MarkdownParser
 
 
 def test_log_parser_plain_lines(tmp_path: Path):
@@ -73,3 +74,34 @@ def test_ticket_parser_null_body(tmp_path: Path):
     results = TicketParser().parse(f)
     assert len(results) == 1
     assert "No body" in results[0]
+
+
+def test_markdown_parser_sections(tmp_path: Path):
+    f = tmp_path / "notes.md"
+    f.write_text("# Setup\n\nInstall deps.\n\n## Docker\n\nRun container.\n", encoding="utf-8")
+    results = MarkdownParser().parse(f)
+    assert len(results) == 2
+    assert "Setup" in results[0]
+    assert "Docker" in results[1]
+
+
+def test_markdown_parser_breadcrumb(tmp_path: Path):
+    f = tmp_path / "docs.md"
+    f.write_text("# Guide\n\n## Install\n\nRun pip install.\n", encoding="utf-8")
+    results = MarkdownParser().parse(f)
+    assert any("Guide > Install" in r for r in results)
+
+
+def test_markdown_parser_no_headings(tmp_path: Path):
+    f = tmp_path / "plain.md"
+    f.write_text("Just some plain text.\nNo headings here.\n", encoding="utf-8")
+    results = MarkdownParser().parse(f)
+    assert len(results) == 1
+    assert "plain text" in results[0]
+
+
+def test_markdown_parser_empty(tmp_path: Path):
+    f = tmp_path / "empty.md"
+    f.write_text("", encoding="utf-8")
+    results = MarkdownParser().parse(f)
+    assert results == []
