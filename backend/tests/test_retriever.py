@@ -72,3 +72,19 @@ def test_retrieve_top_k_zero_raises():
 def test_retrieve_top_k_too_large_raises():
     with pytest.raises(ValueError):
         retrieve("query", "col", top_k=21)
+
+
+def test_retrieve_invalid_source_type():
+    with pytest.raises(ValueError, match="invalid source_type"):
+        retrieve("query", "col", source_type="unknown")
+
+
+@patch("app.retrieve.retriever.query_collection")
+@patch("app.retrieve.retriever.embed_texts")
+def test_retrieve_passes_source_type_to_store(mock_embed, mock_query):
+    mock_embed.return_value = [[0.1] * 768]
+    mock_query.return_value = [_raw("doc.txt", 0)]
+    retrieve("query", "col", source_type="log")
+    mock_query.assert_called_once_with(
+        "col", [0.1] * 768, 5, source_type="log"
+    )
