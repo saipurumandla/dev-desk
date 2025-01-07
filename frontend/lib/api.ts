@@ -17,6 +17,7 @@ export interface Chunk {
   chunk_idx: number;
   score: number;
   page: number | null;
+  source_type: string;
 }
 
 export interface RetrieveResponse {
@@ -50,12 +51,18 @@ export async function fetchProject(id: string): Promise<Project> {
 export async function askQuestion(
   projectId: string,
   query: string,
-  topK = 5
+  topK = 5,
+  sourceType?: string
 ): Promise<RetrieveResponse> {
   const res = await fetch(`${BASE}/retrieve`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, collection: projectId, top_k: topK }),
+    body: JSON.stringify({
+      query,
+      collection: projectId,
+      top_k: topK,
+      ...(sourceType ? { source_type: sourceType } : {}),
+    }),
   });
   if (!res.ok) throw new Error("retrieval failed");
   return res.json();

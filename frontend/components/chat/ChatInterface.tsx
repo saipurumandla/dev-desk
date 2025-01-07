@@ -4,6 +4,8 @@ import { useState } from "react";
 import { AnswerPanel } from "./AnswerPanel";
 import { CitationList } from "./CitationList";
 import { SourcePreview } from "./SourcePreview";
+import { RecordTypeTabs, type RecordType } from "./RecordTypeTabs";
+import { SourceFilterBar } from "./SourceFilterBar";
 import { askQuestion, type Chunk } from "@/lib/api";
 
 interface Props {
@@ -16,6 +18,8 @@ export function ChatInterface({ projectId }: Props) {
   const [chunks, setChunks] = useState<Chunk[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedChunk, setSelectedChunk] = useState<Chunk | null>(null);
+  const [activeTab, setActiveTab] = useState<RecordType>("all");
+  const [activeFilters, setActiveFilters] = useState<string[]>([]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,8 +31,10 @@ export function ChatInterface({ projectId }: Props) {
     setChunks([]);
     setSelectedChunk(null);
 
+    const sourceType = activeTab === "all" ? undefined : activeTab;
+
     try {
-      const res = await askQuestion(projectId, q);
+      const res = await askQuestion(projectId, q, 5, sourceType);
       setAnswer(res.answer);
       setChunks(res.chunks);
     } catch {
@@ -38,13 +44,24 @@ export function ChatInterface({ projectId }: Props) {
     }
   }
 
+  const visibleChunks = activeFilters.length
+    ? chunks.filter((c) => activeFilters.includes(c.source_type ?? "document"))
+    : chunks;
+
   return (
     <div className="flex h-full">
       <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="border-b border-zinc-800 px-4 py-2 space-y-2">
+          <RecordTypeTabs active={activeTab} onChange={setActiveTab} />
+          <SourceFilterBar
+            selected={activeFilters as any}
+            onChange={setActiveFilters as any}
+          />
+        </div>
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           <AnswerPanel answer={answer} loading={loading} />
           <CitationList
-            citations={chunks.map((c) => ({ id: c.id, source: c.source, text: c.text, score: c.score }))}
+            citations={visibleChunks.map((c) => ({ id: c.id, source: c.source, text: c.text, score: c.score }))}
             onSelect={(cit) => setSelectedChunk(chunks.find((c) => c.id === cit.id) ?? null)}
           />
         </div>
