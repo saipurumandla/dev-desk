@@ -1,6 +1,7 @@
 import pytest
 from app.models.chunk import Chunk
 from app.retrieve.bm25_index import bm25_search, tokenize
+from app.retrieve.hybrid import reciprocal_rank_fusion
 
 
 def _chunk(idx: int, text: str) -> Chunk:
@@ -39,3 +40,34 @@ def test_bm25_ranks_relevant_higher():
 
 def test_bm25_empty_chunks():
     assert bm25_search("query", [], top_k=5) == []
+
+
+def _scored(idx: int, score: float) -> Chunk:
+    return Chunk(id=f"id{idx}", text=f"text {idx}", source="f.txt", chunk_idx=idx, score=score, vector_score=score)
+
+
+def test_rrf_combines_both_lists():
+    vec = [_scored(0, 0.9), _scored(1, 0.8)]
+    bm = [_scored(1, 5.0), _scored(2, 3.0)]
+    fused = reciprocal_rank_fusion(vec, bm)
+    ids = [c.id for c in fused]
+    assert "id0" in ids and "id1" in ids and "id2" in ids
+
+
+def test_rrf_promotes_overlap():
+    vec = [_scored(0, 0.9), _scored(1, 0.8), _scored(2, 0.7)]
+    bm  = [_scored(1, 5.0), _scored(0, 4.0), _scored(3, 3.0)]
+    fused = reciprocal_rank_fusion(vec, bm)
+    assert fused[0].id in ("id0", "id1")
+
+
+def test_rrf_score_set_on_results():
+    vec = [_scored(0, 0.9)]
+    bm  = [_scored(0, 2.0)]
+    fused = reciprocal_rank_fusion(vec, bm)
+    assert fused[0].score is not None
+    assert fused[0].vector_score is not None
+
+
+def test_rrf_empty_inputs():
+    assert reciprocal_rank_fusion([], []) == []
