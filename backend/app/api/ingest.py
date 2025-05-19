@@ -1,12 +1,9 @@
 import tempfile
 from pathlib import Path
-from fastapi import APIRouter, HTTPException, UploadFile, File
-from app.store.project_store import get_project, increment_document_count
-from app.ingest.loader import load_file
-from app.ingest.cleaner import clean_text
-from app.ingest.chunker import chunk_text
-from app.embed.embedder import embed_texts
-from app.store.vector_store import upsert_chunks
+from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile, File
+from app.store.project_store import get_project
+from app.jobs.store import create_job, get_job, IngestionJob
+from app.jobs.worker import enqueue
 from app.config import settings
 
 router = APIRouter(prefix="/projects")
@@ -16,7 +13,11 @@ _MAX_FILE_BYTES = 50 * 1024 * 1024
 
 
 @router.post("/{project_id}/ingest", status_code=202)
-async def ingest_file(project_id: str, file: UploadFile = File(...)) -> dict:
+async def ingest_file(
+    project_id: str,
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+) -> dict:
     project = await get_project(project_id)
     if project is None:
         raise HTTPException(status_code=404, detail="project not found")
@@ -29,18 +30,19 @@ async def ingest_file(project_id: str, file: UploadFile = File(...)) -> dict:
     if len(content) > _MAX_FILE_BYTES:
         raise HTTPException(status_code=413, detail="file exceeds 50 MB limit")
 
-    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = Path(tmp.name)
+    tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+    tmp.write(content)
+    tmp.close()
+    tmp_path = Path(tmp.name)
 
-    try:
-        raw = load_file(tmp_path)
-    finally:
-        tmp_path.unlink(missing_ok=True)
+    job = await create_job(project_id, total_files=1)
+    background_tasks.add_task(enqueue, job.id, project_id, tmp_path)
+    return {"job_id": job.id}
 
-    cleaned = clean_text(raw)
-    chunks = chunk_text(cleaned, source=file.filename or "", chunk_size=settings.chunk_size, overlap=settings.chunk_overlap)
-    embeddings = embed_texts([c.text for c in chunks])
-    upsert_chunks(project.collection_name, chunks, embeddings)
-    await increment_document_count(project_id)
-    return {"chunks_indexed": len(chunks)}
+
+@router.get("/jobs/{job_id}", response_model=IngestionJob)
+async def get_job_status(job_id: str) -> IngestionJob:
+    job = await get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="job not found")
+    return job
