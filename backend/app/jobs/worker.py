@@ -5,6 +5,7 @@ from app.jobs.store import JobStatus, update_job
 from app.ingest.loader import load_file
 from app.ingest.cleaner import clean_text
 from app.ingest.chunker import chunk_text
+from app.ingest.hash_tracker import is_changed, record_hash
 from app.embed.embedder import embed_texts
 from app.store.vector_store import upsert_chunks
 from app.store.project_store import increment_document_count, get_project
@@ -33,6 +34,12 @@ async def _process(job_id: str, project_id: str, file_path: Path) -> None:
         if project is None:
             raise ValueError(f"project {project_id} not found")
 
+        content = file_path.read_bytes()
+        if not await is_changed(file_path.name, content):
+            logger.debug("job %s skipped unchanged file %s", job_id, file_path.name)
+            await update_job(job_id, JobStatus.completed, processed_files=0)
+            return
+
         raw = load_file(file_path)
         cleaned = clean_text(raw)
         chunks = chunk_text(
@@ -43,6 +50,7 @@ async def _process(job_id: str, project_id: str, file_path: Path) -> None:
         )
         embeddings = embed_texts([c.text for c in chunks])
         upsert_chunks(project.collection_name, chunks, embeddings)
+        await record_hash(file_path.name, content)
         await increment_document_count(project_id)
         await update_job(job_id, JobStatus.completed, processed_files=1)
         logger.debug("job %s completed %d chunks", job_id, len(chunks))

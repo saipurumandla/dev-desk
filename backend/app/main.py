@@ -9,6 +9,7 @@ from app.api.ingest import router as ingest_router
 from app.store.project_store import init_db
 from app.jobs.store import init_jobs_db
 from app.jobs.worker import run_worker
+from app.ingest.hash_tracker import init_hash_db
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +18,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     await init_db()
     await init_jobs_db()
+    await init_hash_db()
     worker_task = asyncio.create_task(run_worker())
     logger.info("startup chroma_path=%s", settings.chroma_path)
     yield
