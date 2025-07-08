@@ -1,6 +1,9 @@
+import json
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, field_validator
 from app.retrieve.retriever import retrieve
+from app.retrieve.cache import cache_key, get_cached, set_cached
 from app.models.chunk import Chunk
 from app.models.source import VALID_SOURCE_TYPES
 
@@ -52,9 +55,32 @@ class ChunkResponse(BaseModel):
 
 @router.post("/retrieve", response_model=list[ChunkResponse])
 async def retrieve_chunks(req: RetrieveRequest) -> list[Chunk]:
+    key = cache_key(req.query, req.collection, req.top_k, req.source_type)
+    cached = get_cached(key)
+    if cached is not None:
+        return cached
     try:
-        return retrieve(req.query, req.collection, req.top_k, source_type=req.source_type)
+        results = retrieve(req.query, req.collection, req.top_k, source_type=req.source_type)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+    set_cached(key, results)
+    return results
+
+
+@router.post("/retrieve/stream")
+async def retrieve_stream(req: RetrieveRequest) -> StreamingResponse:
+    from app.llm.generator import stream_answer
+
+    try:
+        chunks = retrieve(req.query, req.collection, req.top_k, source_type=req.source_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    def event_stream():
+        for token in stream_answer(req.query, chunks):
+            yield f"data: {json.dumps({'token': token})}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
