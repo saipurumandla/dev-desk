@@ -1,5 +1,5 @@
 import asyncio
-import logging
+import structlog
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.config import settings
@@ -10,8 +10,9 @@ from app.store.project_store import init_db
 from app.jobs.store import init_jobs_db
 from app.jobs.worker import run_worker
 from app.ingest.hash_tracker import init_hash_db
+from app.history.store import init_history_db
 
-logger = logging.getLogger(__name__)
+log = structlog.get_logger(__name__)
 
 
 @asynccontextmanager
@@ -19,14 +20,15 @@ async def lifespan(app: FastAPI):
     await init_db()
     await init_jobs_db()
     await init_hash_db()
+    await init_history_db()
     worker_task = asyncio.create_task(run_worker())
-    logger.info("startup chroma_path=%s", settings.chroma_path)
+    log.info("startup", chroma_path=str(settings.chroma_path))
     yield
     worker_task.cancel()
-    logger.info("shutdown")
+    log.info("shutdown")
 
 
-app = FastAPI(title="dev-desk", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="dev-desk", version="1.0.0", lifespan=lifespan)
 app.include_router(retrieve_router)
 app.include_router(projects_router)
 app.include_router(ingest_router)
