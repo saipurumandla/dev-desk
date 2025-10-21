@@ -11,6 +11,7 @@ from app.jobs.store import init_jobs_db
 from app.jobs.worker import run_worker
 from app.ingest.hash_tracker import init_hash_db
 from app.history.store import init_history_db
+from app.analytics.routes import router as analytics_router
 
 log = structlog.get_logger(__name__)
 
@@ -32,6 +33,7 @@ app = FastAPI(title="dev-desk", version="1.0.0", lifespan=lifespan)
 app.include_router(retrieve_router)
 app.include_router(projects_router)
 app.include_router(ingest_router)
+app.include_router(analytics_router)
 
 
 @app.get("/health")

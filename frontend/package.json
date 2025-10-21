@@ -26,6 +26,7 @@
     "@radix-ui/react-tabs": "^1.0.4",
     "@radix-ui/react-tooltip": "^1.0.7",
     "@radix-ui/react-slot": "^1.0.2",
+    "recharts": "^2.12.7",
     "cmdk": "^1.0.0",
     "swr": "^2.2.5",
     "zod": "^3.23.8"
