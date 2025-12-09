@@ -1,19 +1,60 @@
 # dev-desk
 
-Retrieval pipeline for developer documents. Chunks and embeds PDFs and text
-files into a local ChromaDB vector store, then returns top-k relevant chunks
-for a natural-language query.
+AI-powered developer knowledge and ops copilot. Indexes PDFs, logs, GitHub
+Issues, and markdown notes into a local vector store and answers natural-language
+queries with cited sources.
 
-## Usage
+## Architecture
 
-    uvicorn app.main:app --reload
+```
+frontend (Next.js 14 App Router)
+    └── chat UI · project switcher · analytics dashboard · history drawer
 
-POST /retrieve  {"query": "...", "top_k": 5}
+backend (FastAPI + Python 3.12)
+    ├── ingest/     loader · cleaner · chunker · parsers (log/ticket/md) · hash tracker
+    ├── embed/      sentence-transformers all-mpnet-base-v2
+    ├── store/      ChromaDB PersistentClient · SQLite project + job + history tables
+    ├── retrieve/   hybrid BM25+vector RRF · cross-encoder reranker · metadata filters · LRU cache
+    ├── llm/        OpenAI gpt-4o-mini · streaming SSE
+    ├── jobs/       asyncio.Queue worker · BackgroundTasks ingestion
+    ├── eval/       faithfulness + context precision heuristics
+    ├── history/    query history store
+    └── analytics/  per-project volume + latency + top sources
+```
+
+## Quick start
+
+```bash
+# backend
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+
+# frontend
+cd frontend
+npm install
+npm run dev
+```
+
+## API
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | /retrieve | Semantic search, returns top-k chunks (cached) |
+| POST | /retrieve/stream | Streaming SSE answer via gpt-4o-mini |
+| POST | /projects | Create project |
+| GET  | /projects | List projects |
+| POST | /projects/{id}/ingest | Upload file (async job) |
+| GET  | /projects/jobs/{id} | Poll ingestion job status |
+| GET  | /analytics/{project_id} | Query volume, latency, top sources |
+
+## Environment
+
+Copy `.env.example` to `.env` and set `OPENAI_API_KEY`.
 
 ## Requirements
 
-Python 3.11
-See requirements.txt
+Python 3.12 · Node 18+ · See `backend/requirements.txt` and `frontend/package.json`
 
 ## License
 
