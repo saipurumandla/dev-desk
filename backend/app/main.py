@@ -12,6 +12,7 @@ from app.jobs.worker import run_worker
 from app.ingest.hash_tracker import init_hash_db
 from app.history.store import init_history_db
 from app.analytics.routes import router as analytics_router
+from app.llm.generator import verify_ollama_model
 
 log = structlog.get_logger(__name__)
 
@@ -22,8 +23,10 @@ async def lifespan(app: FastAPI):
     await init_jobs_db()
     await init_hash_db()
     await init_history_db()
+    if settings.llm_provider == "ollama":
+        verify_ollama_model()
     worker_task = asyncio.create_task(run_worker())
-    log.info("startup", chroma_path=str(settings.chroma_path))
+    log.info("startup", chroma_path=str(settings.chroma_path), llm_provider=settings.llm_provider)
     yield
     worker_task.cancel()
     log.info("shutdown")

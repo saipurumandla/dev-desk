@@ -12,5 +12,10 @@ class Settings(BaseSettings):
     chunk_overlap: int = 64
     top_k: int = 5
 
+    llm_provider: str = "openai"          # "openai" | "ollama"
+    openai_model: str = "gpt-4o-mini"
+    ollama_base_url: str = "http://localhost:11434/v1"
+    ollama_model: str = "llama3.2"
+
 
 settings = Settings()
