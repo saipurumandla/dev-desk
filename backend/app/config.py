@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     chunk_overlap: int = 64
     top_k: int = 5
 
+    api_key: str = ""                      # empty = auth disabled (dev mode)
+
     llm_provider: str = "openai"          # "openai" | "ollama"
     openai_model: str = "gpt-4o-mini"
     ollama_base_url: str = "http://localhost:11434/v1"

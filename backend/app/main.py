@@ -13,6 +13,7 @@ from app.ingest.hash_tracker import init_hash_db
 from app.history.store import init_history_db
 from app.analytics.routes import router as analytics_router
 from app.llm.generator import verify_ollama_model
+from app.middleware.auth import APIKeyMiddleware
 
 log = structlog.get_logger(__name__)
 
@@ -37,6 +38,8 @@ app.include_router(retrieve_router)
 app.include_router(projects_router)
 app.include_router(ingest_router)
 app.include_router(analytics_router)
+
+app.add_middleware(APIKeyMiddleware, api_key=settings.api_key)
 
 
 @app.get("/health")
