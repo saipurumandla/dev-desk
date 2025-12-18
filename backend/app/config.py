@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     top_k: int = 5
 
     api_key: str = ""                      # empty = auth disabled (dev mode)
+    rate_limit_requests: int = 60          # max requests per window; 0 = disabled
+    rate_limit_window: int = 60            # window size in seconds
 
     llm_provider: str = "openai"          # "openai" | "ollama"
     openai_model: str = "gpt-4o-mini"
