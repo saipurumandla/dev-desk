@@ -15,6 +15,7 @@ from app.analytics.routes import router as analytics_router
 from app.llm.generator import verify_ollama_model
 from app.middleware.auth import APIKeyMiddleware
 from app.middleware.rate_limit import RateLimitMiddleware
+from app.middleware.request_id import RequestIDMiddleware
 
 log = structlog.get_logger(__name__)
 
@@ -42,6 +43,7 @@ app.include_router(analytics_router)
 
 app.add_middleware(APIKeyMiddleware, api_key=settings.api_key)
 app.add_middleware(RateLimitMiddleware, requests=settings.rate_limit_requests, window_seconds=settings.rate_limit_window)
+app.add_middleware(RequestIDMiddleware)
 
 
 @app.get("/health")
