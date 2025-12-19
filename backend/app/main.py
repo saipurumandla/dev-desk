@@ -12,6 +12,7 @@ from app.jobs.worker import run_worker
 from app.ingest.hash_tracker import init_hash_db
 from app.history.store import init_history_db
 from app.analytics.routes import router as analytics_router
+from app.api.health import router as health_router
 from app.llm.generator import verify_ollama_model
 from app.middleware.auth import APIKeyMiddleware
 from app.middleware.rate_limit import RateLimitMiddleware
@@ -40,12 +41,8 @@ app.include_router(retrieve_router)
 app.include_router(projects_router)
 app.include_router(ingest_router)
 app.include_router(analytics_router)
+app.include_router(health_router)
 
 app.add_middleware(APIKeyMiddleware, api_key=settings.api_key)
 app.add_middleware(RateLimitMiddleware, requests=settings.rate_limit_requests, window_seconds=settings.rate_limit_window)
 app.add_middleware(RequestIDMiddleware)
-
-
-@app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
