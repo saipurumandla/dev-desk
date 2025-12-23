@@ -1,7 +1,7 @@
 import asyncio
-import logging
+import structlog
 from pathlib import Path
-from app.jobs.store import JobStatus, update_job
+from app.jobs.store import JobStatus, update_job, list_incomplete_jobs
 from app.ingest.loader import load_file
 from app.ingest.cleaner import clean_text
 from app.ingest.chunker import chunk_text
@@ -11,7 +11,7 @@ from app.store.vector_store import upsert_chunks
 from app.store.project_store import increment_document_count, get_project
 from app.config import settings
 
-logger = logging.getLogger(__name__)
+log = structlog.get_logger(__name__)
 
 _queue: asyncio.Queue = asyncio.Queue()
 
@@ -20,7 +20,18 @@ def enqueue(job_id: str, project_id: str, file_path: Path) -> None:
     _queue.put_nowait((job_id, project_id, file_path))
 
 
+async def recover_jobs() -> None:
+    incomplete = await list_incomplete_jobs()
+    if not incomplete:
+        return
+    log.warning("recovering incomplete jobs on startup", count=len(incomplete))
+    for job in incomplete:
+        await update_job(job.id, JobStatus.failed, error="server restarted before completion")
+    log.info("marked incomplete jobs as failed", count=len(incomplete))
+
+
 async def run_worker() -> None:
+    await recover_jobs()
     while True:
         job_id, project_id, file_path = await _queue.get()
         await _process(job_id, project_id, file_path)
@@ -36,7 +47,7 @@ async def _process(job_id: str, project_id: str, file_path: Path) -> None:
 
         content = file_path.read_bytes()
         if not await is_changed(file_path.name, content):
-            logger.debug("job %s skipped unchanged file %s", job_id, file_path.name)
+            log.debug("skipped unchanged file", job_id=job_id, file=file_path.name)
             await update_job(job_id, JobStatus.completed, processed_files=0)
             return
 
@@ -53,9 +64,9 @@ async def _process(job_id: str, project_id: str, file_path: Path) -> None:
         await record_hash(file_path.name, content)
         await increment_document_count(project_id)
         await update_job(job_id, JobStatus.completed, processed_files=1)
-        logger.debug("job %s completed %d chunks", job_id, len(chunks))
+        log.debug("job completed", job_id=job_id, chunks=len(chunks))
     except Exception as exc:
-        logger.exception("job %s failed: %s", job_id, exc)
+        log.exception("job failed", job_id=job_id, error=str(exc))
         await update_job(job_id, JobStatus.failed, error=str(exc))
     finally:
         if file_path.exists():

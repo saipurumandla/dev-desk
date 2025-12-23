@@ -64,6 +64,17 @@ async def get_job(job_id: str) -> IngestionJob | None:
     return IngestionJob(**dict(row)) if row else None
 
 
+async def list_incomplete_jobs() -> list[IngestionJob]:
+    async with aiosqlite.connect(settings.db_path) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT * FROM ingestion_jobs WHERE status IN (?,?)",
+            (JobStatus.pending.value, JobStatus.running.value),
+        ) as cursor:
+            rows = await cursor.fetchall()
+    return [IngestionJob(**dict(r)) for r in rows]
+
+
 async def update_job(
     job_id: str,
     status: JobStatus,
