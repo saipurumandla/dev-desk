@@ -1,0 +1,46 @@
+import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { verifySessionToken, COOKIE_NAME } from "@/lib/session";
+
+const BACKEND = process.env.BACKEND_URL ?? "http://localhost:8000";
+const API_KEY = process.env.BACKEND_API_KEY ?? "";
+
+async function proxy(req: NextRequest, { params }: { params: { path: string[] } }) {
+  const token = cookies().get(COOKIE_NAME)?.value;
+  if (!(await verifySessionToken(token))) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const path = params.path.join("/");
+  const search = req.nextUrl.search;
+  const url = `${BACKEND}/${path}${search}`;
+
+  const headers = new Headers(req.headers);
+  headers.delete("host");
+  if (API_KEY) headers.set("X-API-Key", API_KEY);
+
+  const body =
+    req.method !== "GET" && req.method !== "HEAD"
+      ? await req.arrayBuffer()
+      : undefined;
+
+  const upstream = await fetch(url, {
+    method: req.method,
+    headers,
+    body: body ?? undefined,
+  });
+
+  const resHeaders = new Headers(upstream.headers);
+  resHeaders.delete("content-encoding");
+
+  return new NextResponse(upstream.body, {
+    status: upstream.status,
+    headers: resHeaders,
+  });
+}
+
+export const GET    = proxy;
+export const POST   = proxy;
+export const PUT    = proxy;
+export const PATCH  = proxy;
+export const DELETE = proxy;
