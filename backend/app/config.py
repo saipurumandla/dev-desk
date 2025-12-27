@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     chunk_overlap: int = 64
     top_k: int = 5
 
+    log_level: str = "INFO"
+    log_file: str = ""                     # empty = stdout only
+    log_max_bytes: int = 10 * 1024 * 1024
+    log_backup_count: int = 5
+
     api_key: str = ""                      # empty = auth disabled (dev mode)
     rate_limit_requests: int = 60          # max requests per window; 0 = disabled
     rate_limit_window: int = 60            # window size in seconds

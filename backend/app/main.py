@@ -3,6 +3,14 @@ import structlog
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.config import settings
+from app.logging_config import configure_logging
+
+configure_logging(
+    log_level=settings.log_level,
+    log_file=settings.log_file or None,
+    max_bytes=settings.log_max_bytes,
+    backup_count=settings.log_backup_count,
+)
 from app.api.retrieve import router as retrieve_router
 from app.api.projects import router as projects_router
 from app.api.ingest import router as ingest_router
