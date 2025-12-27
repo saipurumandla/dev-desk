@@ -9,12 +9,15 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
   const token = req.cookies.get(COOKIE_NAME)?.value;
-  if (!(await verifySessionToken(token))) {
+  const session = await verifySessionToken(token);
+  if (!session) {
     const login = new URL("/login", req.url);
     login.searchParams.set("from", pathname);
     return NextResponse.redirect(login);
   }
-  return NextResponse.next();
+  const res = NextResponse.next();
+  res.headers.set("x-username", session.username);
+  return res;
 }
 
 export const config = {

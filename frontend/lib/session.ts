@@ -29,29 +29,41 @@ async function _getKey(): Promise<CryptoKey> {
   );
 }
 
-export async function createSessionToken(): Promise<string> {
+// Token format: `{ts}.{username}.{hmac(ts.username)}`
+export async function createSessionToken(username: string): Promise<string> {
   const ts = Date.now().toString();
+  const payload = `${ts}.${username}`;
   const key = await _getKey();
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ts));
-  return `${ts}.${_toHex(sig)}`;
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return `${payload}.${_toHex(sig)}`;
 }
 
-export async function verifySessionToken(token: string | undefined): Promise<boolean> {
-  if (!token) return false;
-  const dot = token.indexOf(".");
-  if (dot === -1) return false;
-  const ts = token.slice(0, dot);
-  const sigHex = token.slice(dot + 1);
+export interface SessionInfo {
+  username: string;
+}
+
+export async function verifySessionToken(
+  token: string | undefined,
+): Promise<SessionInfo | null> {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length < 3) return null;
+  const sigHex = parts[parts.length - 1];
+  const payload = parts.slice(0, -1).join(".");
+  const ts = parts[0];
+  const username = parts.slice(1, -1).join(".");
   try {
     const key = await _getKey();
     const valid = await crypto.subtle.verify(
       "HMAC",
       key,
       _fromHex(sigHex),
-      new TextEncoder().encode(ts),
+      new TextEncoder().encode(payload),
     );
-    return valid && Date.now() - parseInt(ts, 10) < TTL_MS;
+    if (!valid) return null;
+    if (Date.now() - parseInt(ts, 10) > TTL_MS) return null;
+    return { username };
   } catch {
-    return false;
+    return null;
   }
 }

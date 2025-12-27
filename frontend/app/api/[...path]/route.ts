@@ -7,7 +7,8 @@ const API_KEY = process.env.BACKEND_API_KEY ?? "";
 
 async function proxy(req: NextRequest, { params }: { params: { path: string[] } }) {
   const token = cookies().get(COOKIE_NAME)?.value;
-  if (!(await verifySessionToken(token))) {
+  const session = await verifySessionToken(token);
+  if (!session) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
