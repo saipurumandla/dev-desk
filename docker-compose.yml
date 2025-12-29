@@ -1,0 +1,51 @@
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    volumes:
+      - devdesk_data:/data
+    environment:
+      - CHROMA_PATH=/data/chroma
+      - DB_PATH=/data/devdesk.db
+      - LOG_FILE=/data/logs/devdesk.log
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - SESSION_SECRET=${SESSION_SECRET}
+      - API_KEY=${BACKEND_API_KEY:-}
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434/v1}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      - SESSION_SECRET=${SESSION_SECRET}
+      - DEVDESK_USERS=${DEVDESK_USERS:-}
+      - DEVDESK_PASSWORD=${DEVDESK_PASSWORD:-change-me}
+      - BACKEND_URL=http://backend:8000
+      - BACKEND_API_KEY=${BACKEND_API_KEY:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    profiles:
+      - ollama
+
+volumes:
+  devdesk_data:
+  ollama_models:
