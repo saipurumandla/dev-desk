@@ -16,8 +16,8 @@ log = structlog.get_logger(__name__)
 _queue: asyncio.Queue = asyncio.Queue()
 
 
-def enqueue(job_id: str, project_id: str, file_path: Path) -> None:
-    _queue.put_nowait((job_id, project_id, file_path))
+def enqueue(job_id: str, project_id: str, file_path: Path, original_name: str = "") -> None:
+    _queue.put_nowait((job_id, project_id, file_path, original_name or file_path.name))
 
 
 async def recover_jobs() -> None:
@@ -33,12 +33,12 @@ async def recover_jobs() -> None:
 async def run_worker() -> None:
     await recover_jobs()
     while True:
-        job_id, project_id, file_path = await _queue.get()
-        await _process(job_id, project_id, file_path)
+        job_id, project_id, file_path, original_name = await _queue.get()
+        await _process(job_id, project_id, file_path, original_name)
         _queue.task_done()
 
 
-async def _process(job_id: str, project_id: str, file_path: Path) -> None:
+async def _process(job_id: str, project_id: str, file_path: Path, original_name: str) -> None:
     await update_job(job_id, JobStatus.running)
     try:
         project = await get_project(project_id)
@@ -46,8 +46,8 @@ async def _process(job_id: str, project_id: str, file_path: Path) -> None:
             raise ValueError(f"project {project_id} not found")
 
         content = file_path.read_bytes()
-        if not await is_changed(file_path.name, content):
-            log.debug("skipped unchanged file", job_id=job_id, file=file_path.name)
+        if not await is_changed(original_name, content):
+            log.debug("skipped unchanged file", job_id=job_id, file=original_name)
             await update_job(job_id, JobStatus.completed, processed_files=0)
             return
 
@@ -55,13 +55,13 @@ async def _process(job_id: str, project_id: str, file_path: Path) -> None:
         cleaned = clean_text(raw)
         chunks = chunk_text(
             cleaned,
-            source=file_path.name,
+            source=original_name,
             chunk_size=settings.chunk_size,
             overlap=settings.chunk_overlap,
         )
         embeddings = embed_texts([c.text for c in chunks])
         upsert_chunks(project.collection_name, chunks, embeddings)
-        await record_hash(file_path.name, content)
+        await record_hash(original_name, content)
         await increment_document_count(project_id)
         await update_job(job_id, JobStatus.completed, processed_files=1)
         log.debug("job completed", job_id=job_id, chunks=len(chunks))

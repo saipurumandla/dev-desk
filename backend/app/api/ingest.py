@@ -8,7 +8,7 @@ from app.config import settings
 
 router = APIRouter(prefix="/projects")
 
-_ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md", ".log"}
+_ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md", ".log", ".json"}
 _MAX_FILE_BYTES = 50 * 1024 * 1024
 
 
@@ -35,8 +35,9 @@ async def ingest_file(
     tmp.close()
     tmp_path = Path(tmp.name)
 
+    original_name = Path(file.filename or tmp_path.name).name
     job = await create_job(project_id, total_files=1)
-    background_tasks.add_task(enqueue, job.id, project_id, tmp_path)
+    background_tasks.add_task(enqueue, job.id, project_id, tmp_path, original_name)
     return {"job_id": job.id}
 
 

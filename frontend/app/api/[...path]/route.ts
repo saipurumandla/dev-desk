@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { verifySessionToken, COOKIE_NAME } from "@/lib/session";
 
+export const dynamic = "force-dynamic";
+
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:8000";
 const API_KEY = process.env.BACKEND_API_KEY ?? "";
 
@@ -33,6 +35,8 @@ async function proxy(req: NextRequest, { params }: { params: { path: string[] } 
 
   const resHeaders = new Headers(upstream.headers);
   resHeaders.delete("content-encoding");
+  // disable nginx/proxy buffering for SSE streams
+  resHeaders.set("X-Accel-Buffering", "no");
 
   return new NextResponse(upstream.body, {
     status: upstream.status,

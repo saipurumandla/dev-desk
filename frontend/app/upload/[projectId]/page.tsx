@@ -7,7 +7,7 @@ import { fetchProject, type Project } from "@/lib/api";
 
 export default function UploadPage({ params }: { params: { projectId: string } }) {
   const [project, setProject] = useState<Project | null>(null);
-  const [totalChunks, setTotalChunks] = useState(0);
+  const [indexed, setIndexed] = useState(0);
 
   useEffect(() => {
     fetchProject(params.projectId).then(setProject).catch(console.error);
@@ -34,11 +34,11 @@ export default function UploadPage({ params }: { params: { projectId: string } }
         </div>
         <DropZone
           projectId={params.projectId}
-          onUploadComplete={(n) => setTotalChunks((t) => t + n)}
+          onUploadComplete={() => setIndexed((n) => n + 1)}
         />
-        {totalChunks > 0 && (
+        {indexed > 0 && (
           <p className="text-xs text-zinc-500 font-mono text-center">
-            {totalChunks} chunks indexed this session
+            {indexed} file{indexed > 1 ? "s" : ""} indexed this session
           </p>
         )}
       </div>

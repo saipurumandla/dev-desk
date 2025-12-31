@@ -6,6 +6,7 @@ from app.retrieve.retriever import retrieve
 from app.retrieve.cache import cache_key, get_cached, set_cached
 from app.models.chunk import Chunk
 from app.models.source import VALID_SOURCE_TYPES
+from app.store.project_store import get_project
 
 router = APIRouter()
 
@@ -55,12 +56,14 @@ class ChunkResponse(BaseModel):
 
 @router.post("/retrieve", response_model=list[ChunkResponse])
 async def retrieve_chunks(req: RetrieveRequest) -> list[Chunk]:
-    key = cache_key(req.query, req.collection, req.top_k, req.source_type)
+    project = await get_project(req.collection)
+    collection_name = project.collection_name if project else req.collection
+    key = cache_key(req.query, collection_name, req.top_k, req.source_type)
     cached = get_cached(key)
     if cached is not None:
         return cached
     try:
-        results = retrieve(req.query, req.collection, req.top_k, source_type=req.source_type)
+        results = retrieve(req.query, collection_name, req.top_k, source_type=req.source_type)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
@@ -73,8 +76,11 @@ async def retrieve_chunks(req: RetrieveRequest) -> list[Chunk]:
 async def retrieve_stream(req: RetrieveRequest) -> StreamingResponse:
     from app.llm.generator import stream_answer
 
+    project = await get_project(req.collection)
+    collection_name = project.collection_name if project else req.collection
+
     try:
-        chunks = retrieve(req.query, req.collection, req.top_k, source_type=req.source_type)
+        chunks = retrieve(req.query, collection_name, req.top_k, source_type=req.source_type)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

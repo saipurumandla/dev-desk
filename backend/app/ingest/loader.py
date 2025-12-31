@@ -4,7 +4,7 @@ from pypdf import PdfReader
 
 logger = logging.getLogger(__name__)
 
-_SUPPORTED = {".pdf", ".txt", ".md", ".log"}
+_SUPPORTED = {".pdf", ".txt", ".md", ".log", ".json"}
 
 
 def load_file(path: Path) -> str:

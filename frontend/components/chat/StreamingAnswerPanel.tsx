@@ -76,7 +76,7 @@ export function StreamingAnswerPanel({ streamUrl, onComplete }: Props) {
                   <motion.span
                     key="cursor"
                     animate={{ opacity: [1, 0] }}
-                    transition={{ repeat: Infinity, duration: 0.8, ease: "steps(1)" }}
+                    transition={{ repeat: Infinity, duration: 0.8, ease: [0, 0, 1, 1], times: [0, 0.5] }}
                     exit={{ opacity: 0 }}
                     className="inline-block w-[2px] h-4 ml-0.5 bg-indigo-400 align-middle"
                   />

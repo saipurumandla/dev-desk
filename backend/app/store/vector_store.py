@@ -17,12 +17,15 @@ def get_client() -> chromadb.ClientAPI:
     return _client
 
 
+_COLLECTION_METADATA = {"hnsw:space": "cosine"}
+
+
 def upsert_chunks(
     collection_name: str,
     chunks: list[Chunk],
     embeddings: list[list[float]],
 ) -> None:
-    col = get_client().get_or_create_collection(collection_name)
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
     col.upsert(
         ids=[c.id for c in chunks],
         documents=[c.text for c in chunks],
@@ -41,7 +44,7 @@ def query_collection(
     top_k: int,
     source_type: str | None = None,
 ) -> list[dict]:
-    col = get_client().get_or_create_collection(collection_name)
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
     where = {"source_type": {"$eq": source_type}} if source_type else None
     results = col.query(
         query_embeddings=[query_embedding],
