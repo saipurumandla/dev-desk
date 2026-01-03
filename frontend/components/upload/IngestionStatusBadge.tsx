@@ -4,14 +4,17 @@ import { motion, AnimatePresence } from "framer-motion";
 import { IngestionProgressRing } from "./IngestionProgressRing";
 import type { JobStatus } from "@/lib/api";
 
+export type DisplayStatus = JobStatus | "uploading";
+
 interface Props {
-  status: JobStatus;
+  status: DisplayStatus;
   progress: number; // 0–1
   filename: string;
   error?: string | null;
 }
 
-const STATES: Record<JobStatus, { label: string; color: string; bg: string }> = {
+const STATES: Record<DisplayStatus, { label: string; color: string; bg: string }> = {
+  uploading: { label: "Uploading…", color: "text-sky-400",     bg: "bg-sky-500/10" },
   pending:   { label: "Queued",     color: "text-zinc-400",   bg: "bg-zinc-800" },
   running:   { label: "Indexing…",  color: "text-indigo-400", bg: "bg-indigo-500/10" },
   completed: { label: "Indexed",    color: "text-emerald-400", bg: "bg-emerald-500/10" },
@@ -31,7 +34,17 @@ export function IngestionStatusBadge({ status, progress, filename, error }: Prop
         transition={{ duration: 0.18 }}
         className={`flex items-center gap-3 px-4 py-3 rounded-xl border border-zinc-800 ${state.bg}`}
       >
-        {status === "running" ? (
+        {status === "uploading" ? (
+          <motion.div
+            animate={{ y: [0, -3, 0] }}
+            transition={{ repeat: Infinity, duration: 1, ease: "easeInOut" }}
+            className="w-9 h-9 rounded-full bg-sky-500/20 flex items-center justify-center flex-shrink-0"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M8 11V5M5 8l3-3 3 3" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </motion.div>
+        ) : status === "running" ? (
           <IngestionProgressRing progress={progress} />
         ) : status === "completed" ? (
           <motion.div
