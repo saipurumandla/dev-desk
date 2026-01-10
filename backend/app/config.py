@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     rate_limit_requests: int = 60          # max requests per window; 0 = disabled
     rate_limit_window: int = 60            # window size in seconds
 
+    github_token: str = ""                 # optional — 5000 req/hr vs 60 unauthenticated
+
     llm_provider: str = "openai"          # "openai" | "ollama"
     openai_model: str = "gpt-4o-mini"
     ollama_base_url: str = "http://localhost:11434/v1"
