@@ -31,11 +31,41 @@ def upsert_chunks(
         documents=[c.text for c in chunks],
         embeddings=embeddings,
         metadatas=[
-            {"source": c.source, "chunk_idx": c.chunk_idx, "source_type": c.source_type}
+            {"source": c.source, "chunk_idx": c.chunk_idx, "source_type": c.source_type, **c.metadata}
             for c in chunks
         ],
     )
     logger.debug("upserted %d chunks into collection %s", len(chunks), collection_name)
+
+
+def delete_chunks(collection_name: str, chunk_ids: list[str]) -> None:
+    if not chunk_ids:
+        return
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
+    col.delete(ids=chunk_ids)
+    logger.debug("deleted %d chunks from collection %s", len(chunk_ids), collection_name)
+
+
+def get_chunks_by_connector(
+    collection_name: str,
+    connector_id: str,
+    before_date: str,
+) -> list[dict]:
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
+    results = col.get(
+        where={"$and": [
+            {"connector_id": {"$eq": connector_id}},
+            {"indexed_at": {"$lt": before_date}},
+        ]},
+        include=["documents", "metadatas"],
+    )
+    docs = results.get("documents", [])
+    metas = results.get("metadatas", [])
+    ids = results.get("ids", [])
+    return [
+        {"id": ids[i], "text": docs[i], "metadata": metas[i]}
+        for i in range(len(ids))
+    ]
 
 
 def query_collection(
