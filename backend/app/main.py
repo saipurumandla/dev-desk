@@ -21,6 +21,12 @@ from app.ingest.hash_tracker import init_hash_db
 from app.history.store import init_history_db
 from app.analytics.routes import router as analytics_router
 from app.api.health import router as health_router
+from app.api.connectors import router as connectors_router
+from app.api.archive import router as archive_router
+from app.connectors.models import init_connectors_db
+from app.connectors.scheduler import connector_scheduler_loop
+from app.archive.store import init_archive_db
+from app.archive.sweeper import archive_sweeper_loop
 from app.llm.generator import verify_ollama_model
 from app.middleware.auth import APIKeyMiddleware
 from app.middleware.rate_limit import RateLimitMiddleware
@@ -35,12 +41,19 @@ async def lifespan(app: FastAPI):
     await init_jobs_db()
     await init_hash_db()
     await init_history_db()
+    await init_connectors_db()
+    await init_archive_db()
     if settings.llm_provider == "ollama":
         verify_ollama_model()
     worker_task = asyncio.create_task(run_worker())
+    scheduler_task = asyncio.create_task(connector_scheduler_loop())
+    sweeper_task = asyncio.create_task(archive_sweeper_loop())
     log.info("startup", chroma_path=str(settings.chroma_path), llm_provider=settings.llm_provider)
     yield
     worker_task.cancel()
+    scheduler_task.cancel()
+    sweeper_task.cancel()
+    await asyncio.gather(worker_task, scheduler_task, sweeper_task, return_exceptions=True)
     log.info("shutdown")
 
 
@@ -50,6 +63,8 @@ app.include_router(projects_router)
 app.include_router(ingest_router)
 app.include_router(analytics_router)
 app.include_router(health_router)
+app.include_router(connectors_router)
+app.include_router(archive_router)
 
 app.add_middleware(APIKeyMiddleware, api_key=settings.api_key)
 app.add_middleware(RateLimitMiddleware, requests=settings.rate_limit_requests, window_seconds=settings.rate_limit_window)
