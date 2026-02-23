@@ -135,3 +135,94 @@ export async function askQuestion(
   if (!res.ok) throw new Error("retrieval failed");
   return res.json();
 }
+
+// ── Connectors ──────────────────────────────────────────────────────────────
+
+export type ConnectorType = "github_issues" | "http_log";
+
+export interface ConnectorConfig {
+  id: string;
+  project_id: string;
+  connector_type: ConnectorType;
+  config_json: string;
+  poll_interval: number;
+  retention_days: number | null;
+  is_active: boolean;
+  last_polled_at: string | null;
+  last_run_status: string | null;
+  last_run_error: string | null;
+  created_at: string;
+}
+
+export interface ArchiveStat {
+  connector_id: string;
+  count: number;
+  oldest: string | null;
+  newest: string | null;
+}
+
+export async function fetchConnectors(projectId: string): Promise<ConnectorConfig[]> {
+  const res = await fetch(`${BASE}/connectors/${projectId}`);
+  if (!res.ok) throw new Error("failed to fetch connectors");
+  return res.json();
+}
+
+export async function createConnector(
+  projectId: string,
+  data: {
+    connector_type: ConnectorType;
+    config_json: string;
+    poll_interval: number;
+    retention_days: number | null;
+  }
+): Promise<ConnectorConfig> {
+  const res = await fetch(`${BASE}/connectors/${projectId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error("failed to create connector");
+  return res.json();
+}
+
+export async function patchConnector(
+  projectId: string,
+  connectorId: string,
+  data: Partial<Pick<ConnectorConfig, "poll_interval" | "retention_days" | "is_active" | "config_json">>
+): Promise<ConnectorConfig> {
+  const res = await fetch(`${BASE}/connectors/${projectId}/${connectorId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error("failed to update connector");
+  return res.json();
+}
+
+export async function deleteConnector(projectId: string, connectorId: string): Promise<void> {
+  const res = await fetch(`${BASE}/connectors/${projectId}/${connectorId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("failed to delete connector");
+}
+
+export async function triggerSync(
+  projectId: string,
+  connectorId: string
+): Promise<{ job_id: string; connector_id: string }> {
+  const res = await fetch(`${BASE}/connectors/${projectId}/${connectorId}/sync`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error("failed to trigger sync");
+  return res.json();
+}
+
+export async function fetchArchiveStats(projectId: string): Promise<ArchiveStat[]> {
+  const res = await fetch(`${BASE}/archive/${projectId}`);
+  if (!res.ok) throw new Error("failed to fetch archive stats");
+  return res.json();
+}
+
+export async function restoreChunk(projectId: string, chunkId: string): Promise<{ restored: boolean; chunks: number }> {
+  const res = await fetch(`${BASE}/archive/${projectId}/${chunkId}/restore`, { method: "POST" });
+  if (!res.ok) throw new Error("failed to restore chunk");
+  return res.json();
+}

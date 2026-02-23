@@ -2,11 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #09090b;
-}
+@layer base {
+  :root {
+    --background: 0 0% 4%;
+    --foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%;
+    --ring: 240 4.9% 83.9%;
+    --radius: 0.5rem;
+  }
 
-body {
-  background-color: #09090b;
-  color: #fafafa;
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    background-color: #09090b;
+    color: #fafafa;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
 }
