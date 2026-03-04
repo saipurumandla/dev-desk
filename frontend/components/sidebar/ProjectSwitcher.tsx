@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { fetchProjects, type Project } from "@/lib/api";
+import { PlugIcon } from "lucide-react";
+import { fetchConnectors, fetchProjects, type ConnectorConfig, type Project } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -12,9 +14,22 @@ interface Props {
 
 export function ProjectSwitcher({ activeProjectId }: Props) {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [connectorCounts, setConnectorCounts] = useState<Record<string, number>>({});
+  const pathname = usePathname();
 
   useEffect(() => {
-    fetchProjects().then(setProjects).catch(console.error);
+    fetchProjects()
+      .then((projs) => {
+        setProjects(projs);
+        projs.forEach((p) => {
+          fetchConnectors(p.id)
+            .then((conns) =>
+              setConnectorCounts((prev) => ({ ...prev, [p.id]: conns.filter((c) => c.is_active).length }))
+            )
+            .catch(() => {});
+        });
+      })
+      .catch(console.error);
   }, []);
 
   return (
@@ -52,6 +67,32 @@ export function ProjectSwitcher({ activeProjectId }: Props) {
           );
         })}
       </nav>
+
+      {/* Project actions */}
+      {activeProjectId && (
+        <div className="px-2 py-2 border-t border-zinc-800">
+          <Link href={`/connectors/${activeProjectId}`}>
+            <motion.div
+              whileHover={{ x: 2 }}
+              className={cn(
+                "flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors",
+                pathname?.startsWith(`/connectors/${activeProjectId}`)
+                  ? "text-indigo-400 bg-zinc-800"
+                  : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800"
+              )}
+            >
+              <PlugIcon size={12} />
+              <span>Connectors</span>
+              {(connectorCounts[activeProjectId] ?? 0) > 0 && (
+                <span className="ml-auto bg-zinc-700 text-zinc-400 rounded-full px-1.5 text-[10px]">
+                  {connectorCounts[activeProjectId]}
+                </span>
+              )}
+            </motion.div>
+          </Link>
+        </div>
+      )}
+
       <div className="px-4 py-3 border-t border-zinc-800">
         <Link
           href="/projects"
