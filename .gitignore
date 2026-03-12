@@ -11,3 +11,5 @@ chroma_data/
 dist/
 build/
 .DS_Store
+frontend/tsconfig.tsbuildinfo
+frontend/.next/
