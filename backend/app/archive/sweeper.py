@@ -1,11 +1,12 @@
 import asyncio
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 import structlog
 from app.archive.store import archive_chunk
 from app.connectors.models import list_connectors
 from app.store.project_store import list_projects
 from app.store.vector_store import get_chunks_by_connector, delete_chunks
+from app.timeutil import utc_now
 
 log = structlog.get_logger(__name__)
 
@@ -29,7 +30,7 @@ async def sweep_expired_chunks() -> None:
             if config.retention_days is None:
                 continue
             cutoff = (
-                datetime.utcnow() - timedelta(days=config.retention_days)
+                utc_now() - timedelta(days=config.retention_days)
             ).isoformat()
 
             expired = get_chunks_by_connector(

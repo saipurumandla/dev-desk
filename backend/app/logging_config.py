@@ -12,6 +12,8 @@ def configure_logging(
     level = getattr(logging, log_level.upper(), logging.INFO)
 
     root = logging.getLogger()
+    for h in root.handlers:
+        h.close()
     root.handlers.clear()
     root.setLevel(level)
 

@@ -2,7 +2,6 @@ import asyncio
 import json
 import time
 from dataclasses import replace
-from datetime import datetime
 import structlog
 from app.connectors.models import (
     ConnectorConfig,
@@ -21,6 +20,7 @@ from app.store.vector_store import upsert_chunks
 from app.store.project_store import get_project
 from app.jobs.store import create_job, update_job, JobStatus
 from app.config import settings
+from app.timeutil import utc_now_iso
 
 log = structlog.get_logger(__name__)
 
@@ -61,7 +61,7 @@ async def _execute_run(
     total_fetched = 0
     total_new = 0
     total_dup = 0
-    indexed_at = datetime.utcnow().isoformat()
+    indexed_at = utc_now_iso()
 
     try:
         await q.put({"event": "start", "data": {"job_id": job_id, "connector_id": config.id}})
@@ -139,7 +139,7 @@ async def _fetch_github(
 
     raw = await fetch_issues(owner, repo, state=state, labels=labels, since=since)
 
-    new_since = datetime.utcnow().isoformat()
+    new_since = utc_now_iso()
     cfg["since"] = new_since
     from app.connectors.models import update_connector
     await update_connector(config.id, config_json=json.dumps(cfg))
