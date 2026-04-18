@@ -1,5 +1,5 @@
 from app.models.chunk import Chunk
-from app.embed.embedder import embed_texts
+from app.embed.embedder import embed_query
 from app.store.vector_store import query_collection
 from app.retrieve.bm25_index import bm25_search
 import hashlib
@@ -56,8 +56,7 @@ def hybrid_retrieve(
     top_k: int = 5,
     source_type: str | None = None,
 ) -> list[Chunk]:
-    embeddings = embed_texts([query])
-    raw = query_collection(collection_name, embeddings[0], top_k * 4, source_type=source_type)
+    raw = query_collection(collection_name, embed_query(query), top_k * 4, source_type=source_type)
 
     vector_chunks: list[Chunk] = []
     for item in raw:

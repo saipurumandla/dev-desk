@@ -36,6 +36,18 @@ npm install
 npm run dev
 ```
 
+### Upgrading from chromadb 0.4
+
+New chromadb cant read the old store. Run this once, it moves the old folder to
+`chroma_data-0.4-backup`, re-embeds every chunk into a new store and checks the counts:
+
+```bash
+cd backend
+python -m app.store.migrate
+```
+
+Delete the backup folder when search works again.
+
 ## API
 
 | Method | Path | Description |
@@ -54,7 +66,7 @@ Copy `.env.example` to `.env` and set `OPENAI_API_KEY`.
 
 ## Requirements
 
-Python 3.12 · Node 18+ · See `backend/requirements.txt` and `frontend/package.json`
+Python 3.13 · Node 24 · See `backend/requirements.txt` and `frontend/package.json`
 
 ## License
 

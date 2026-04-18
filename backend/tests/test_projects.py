@@ -41,3 +41,11 @@ async def test_list_projects_empty():
             resp = await client.get("/projects")
     assert resp.status_code == 200
     assert resp.json() == []
+
+
+def test_slug_is_valid_chroma_name():
+    import re
+    from app.store.project_store import _slug
+    pattern = re.compile(r"^[a-z0-9][a-z0-9._-]{1,510}[a-z0-9]$")
+    for name in ["Billing API", "日本語", "---", "x" * 300, "a"]:
+        assert pattern.match(_slug(name)), name

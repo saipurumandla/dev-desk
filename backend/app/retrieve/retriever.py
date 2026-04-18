@@ -2,7 +2,7 @@ import hashlib
 import logging
 from app.models.chunk import Chunk
 from app.models.source import VALID_SOURCE_TYPES
-from app.embed.embedder import embed_texts
+from app.embed.embedder import embed_query
 from app.store.vector_store import query_collection
 
 logger = logging.getLogger(__name__)
@@ -21,8 +21,7 @@ def retrieve(
     if source_type is not None and source_type not in VALID_SOURCE_TYPES:
         raise ValueError(f"invalid source_type: {source_type}")
 
-    embeddings = embed_texts([query])
-    raw = query_collection(collection_name, embeddings[0], top_k, source_type=source_type)
+    raw = query_collection(collection_name, embed_query(query), top_k, source_type=source_type)
 
     chunks: list[Chunk] = []
     for item in raw:

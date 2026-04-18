@@ -24,8 +24,9 @@ async def init_db() -> None:
 
 
 def _slug(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-    return f"{slug}-{uuid.uuid4().hex[:8]}"
+    # chroma 1.x names: 3-512 chars, start with letter or digit
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60].strip("-")
+    return f"{slug or 'project'}-{uuid.uuid4().hex[:8]}"
 
 
 async def create_project(name: str, description: str = "") -> Project:

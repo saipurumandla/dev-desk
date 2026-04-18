@@ -14,9 +14,9 @@ def _raw(source: str, idx: int, distance: float = 0.2) -> dict:
 
 
 @patch("app.retrieve.retriever.query_collection")
-@patch("app.retrieve.retriever.embed_texts")
+@patch("app.retrieve.retriever.embed_query")
 def test_retrieve_returns_chunks(mock_embed, mock_query):
-    mock_embed.return_value = [[0.1] * 768]
+    mock_embed.return_value = [0.1] * 768
     mock_query.return_value = [_raw("doc.txt", 0)]
 
     chunks = retrieve("what is fastapi", "test_col", top_k=5)
@@ -26,9 +26,9 @@ def test_retrieve_returns_chunks(mock_embed, mock_query):
 
 
 @patch("app.retrieve.retriever.query_collection")
-@patch("app.retrieve.retriever.embed_texts")
+@patch("app.retrieve.retriever.embed_query")
 def test_retrieve_score_calculated_from_distance(mock_embed, mock_query):
-    mock_embed.return_value = [[0.1] * 768]
+    mock_embed.return_value = [0.1] * 768
     mock_query.return_value = [_raw("doc.txt", 0, distance=0.3)]
 
     chunks = retrieve("query", "col", top_k=1)
@@ -36,9 +36,9 @@ def test_retrieve_score_calculated_from_distance(mock_embed, mock_query):
 
 
 @patch("app.retrieve.retriever.query_collection")
-@patch("app.retrieve.retriever.embed_texts")
+@patch("app.retrieve.retriever.embed_query")
 def test_retrieve_provenance_fields(mock_embed, mock_query):
-    mock_embed.return_value = [[0.1] * 768]
+    mock_embed.return_value = [0.1] * 768
     mock_query.return_value = [_raw("api/docs.txt", 3, distance=0.1)]
 
     chunks = retrieve("query", "col")
@@ -80,9 +80,9 @@ def test_retrieve_invalid_source_type():
 
 
 @patch("app.retrieve.retriever.query_collection")
-@patch("app.retrieve.retriever.embed_texts")
+@patch("app.retrieve.retriever.embed_query")
 def test_retrieve_passes_source_type_to_store(mock_embed, mock_query):
-    mock_embed.return_value = [[0.1] * 768]
+    mock_embed.return_value = [0.1] * 768
     mock_query.return_value = [_raw("doc.txt", 0)]
     retrieve("query", "col", source_type="log")
     mock_query.assert_called_once_with(
