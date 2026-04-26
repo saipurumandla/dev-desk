@@ -74,7 +74,8 @@ async def retrieve_chunks(req: RetrieveRequest) -> list[Chunk]:
 
 @router.post("/retrieve/stream")
 async def retrieve_stream(req: RetrieveRequest) -> StreamingResponse:
-    from app.llm.generator import stream_answer
+    from app.llm.generator import stream_answer, verify_ollama_model
+    from app.config import settings
 
     project = await get_project(req.collection)
     collection_name = project.collection_name if project else req.collection
@@ -84,9 +85,18 @@ async def retrieve_stream(req: RetrieveRequest) -> StreamingResponse:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    if settings.llm_provider == "ollama":
+        try:
+            verify_ollama_model()
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
     def event_stream():
-        for token in stream_answer(req.query, chunks):
-            yield f"data: {json.dumps({'token': token})}\n\n"
+        try:
+            for token in stream_answer(req.query, chunks):
+                yield f"data: {json.dumps({'token': token})}\n\n"
+        except Exception as exc:
+            yield f"data: {json.dumps({'error': f'answer failed: {exc}'})}\n\n"
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")

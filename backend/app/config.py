@@ -23,10 +23,11 @@ class Settings(BaseSettings):
 
     github_token: str = ""                 # optional — 5000 req/hr vs 60 unauthenticated
 
-    llm_provider: str = "openai"          # "openai" | "ollama"
+    llm_provider: str = "ollama"          # "ollama" | "openai"
     openai_model: str = "gpt-4o-mini"
     ollama_base_url: str = "http://localhost:11434/v1"
-    ollama_model: str = "llama3.2"
+    ollama_model: str = "qwen3.6:27b"
+    ollama_think: bool = False             # thinking is ~5x slower, rarely worth it
 
 
 settings = Settings()

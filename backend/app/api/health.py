@@ -28,9 +28,11 @@ def _check_chromadb() -> str | None:
 
 def _check_llm() -> str | None:
     try:
-        from app.llm.generator import get_client
+        from app.llm.generator import get_client, verify_ollama_model
         if settings.llm_provider == "ollama":
-            get_client().models.list()
+            verify_ollama_model()
+        else:
+            get_client()
         return None
     except Exception as exc:
         return str(exc)

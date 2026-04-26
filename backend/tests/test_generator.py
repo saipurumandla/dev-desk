@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import MagicMock, patch
+from app.llm import client as client_module
 from app.llm import generator as gen_module
 from app.llm.generator import generate_answer, verify_ollama_model
 from app.models.chunk import Chunk
@@ -17,9 +18,9 @@ def _mock_completion(text: str) -> MagicMock:
 
 @pytest.fixture(autouse=True)
 def reset_client():
-    gen_module._client = None
+    client_module._client = None
     yield
-    gen_module._client = None
+    client_module._client = None
 
 
 @patch("app.llm.generator.get_client")
@@ -47,7 +48,7 @@ def test_generate_empty_chunks(mock_get_client):
 
 def test_openai_client_uses_default_constructor(monkeypatch):
     monkeypatch.setattr("app.config.settings.llm_provider", "openai")
-    with patch("app.llm.generator.OpenAI") as mock_openai:
+    with patch("app.llm.client.OpenAI") as mock_openai:
         mock_openai.return_value = MagicMock()
         gen_module.get_client()
     mock_openai.assert_called_once_with()
@@ -57,7 +58,7 @@ def test_ollama_client_uses_base_url(monkeypatch):
     monkeypatch.setattr("app.config.settings.llm_provider", "ollama")
     monkeypatch.setattr("app.config.settings.ollama_base_url", "http://localhost:11434/v1")
     monkeypatch.setattr("app.config.settings.ollama_model", "llama3.2")
-    with patch("app.llm.generator.OpenAI") as mock_openai:
+    with patch("app.llm.client.OpenAI") as mock_openai:
         mock_openai.return_value = MagicMock()
         gen_module.get_client()
     mock_openai.assert_called_once_with(base_url="http://localhost:11434/v1", api_key="ollama")
@@ -80,7 +81,7 @@ def test_verify_ollama_model_passes(monkeypatch):
     monkeypatch.setattr("app.config.settings.ollama_model", "llama3.2")
     mock_model = MagicMock()
     mock_model.id = "llama3.2"
-    with patch.object(gen_module, "get_client") as mock_client:
+    with patch.object(client_module, "get_client") as mock_client:
         mock_client.return_value.models.list.return_value.data = [mock_model]
         verify_ollama_model()  # should not raise
 
@@ -90,7 +91,7 @@ def test_verify_ollama_model_not_pulled(monkeypatch):
     monkeypatch.setattr("app.config.settings.ollama_model", "mistral")
     mock_model = MagicMock()
     mock_model.id = "llama3.2"
-    with patch.object(gen_module, "get_client") as mock_client:
+    with patch.object(client_module, "get_client") as mock_client:
         mock_client.return_value.models.list.return_value.data = [mock_model]
         with pytest.raises(RuntimeError, match="not pulled"):
             verify_ollama_model()
@@ -99,7 +100,7 @@ def test_verify_ollama_model_not_pulled(monkeypatch):
 def test_verify_ollama_model_unreachable(monkeypatch):
     monkeypatch.setattr("app.config.settings.llm_provider", "ollama")
     monkeypatch.setattr("app.config.settings.ollama_model", "llama3.2")
-    with patch.object(gen_module, "get_client") as mock_client:
+    with patch.object(client_module, "get_client") as mock_client:
         mock_client.return_value.models.list.side_effect = Exception("connection refused")
         with pytest.raises(RuntimeError, match="Could not reach Ollama"):
             verify_ollama_model()

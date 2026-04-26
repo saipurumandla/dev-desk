@@ -53,7 +53,7 @@ Delete the backup folder when search works again.
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | /retrieve | Semantic search, returns top-k chunks (cached) |
-| POST | /retrieve/stream | Streaming SSE answer via gpt-4o-mini |
+| POST | /retrieve/stream | Streaming SSE answer from the configured LLM |
 | POST | /projects | Create project |
 | GET  | /projects | List projects |
 | POST | /projects/{id}/ingest | Upload file (async job) |
@@ -62,7 +62,14 @@ Delete the backup folder when search works again.
 
 ## Environment
 
-Copy `.env.example` to `.env` and set `OPENAI_API_KEY`.
+Copy `.env.example` to `.env`. By default answers come from a local Ollama:
+
+```bash
+ollama pull qwen3.6:27b   # about 17 GB, fits one 24 GB GPU
+```
+
+Search and upload work without it. For OpenAI set `LLM_PROVIDER=openai` and
+`OPENAI_API_KEY`.
 
 ## Requirements
 

@@ -44,7 +44,11 @@ async def lifespan(app: FastAPI):
     await init_connectors_db()
     await init_archive_db()
     if settings.llm_provider == "ollama":
-        verify_ollama_model()
+        try:
+            verify_ollama_model()
+        except RuntimeError as exc:
+            # search and upload work without llm, only answers need it
+            log.warning("llm not ready", error=str(exc))
     worker_task = asyncio.create_task(run_worker())
     scheduler_task = asyncio.create_task(connector_scheduler_loop())
     sweeper_task = asyncio.create_task(archive_sweeper_loop())
