@@ -38,7 +38,7 @@ export function IngestionStatusBadge({ status, progress, filename, error }: Prop
           <motion.div
             animate={{ y: [0, -3, 0] }}
             transition={{ repeat: Infinity, duration: 1, ease: "easeInOut" }}
-            className="w-9 h-9 rounded-full bg-sky-500/20 flex items-center justify-center flex-shrink-0"
+            className="w-9 h-9 rounded-full bg-sky-500/20 flex items-center justify-center shrink-0"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M8 11V5M5 8l3-3 3 3" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -51,20 +51,20 @@ export function IngestionStatusBadge({ status, progress, filename, error }: Prop
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0"
+            className="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M3 8l3.5 3.5L13 5" stroke="#34d399" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </motion.div>
         ) : status === "failed" ? (
-          <div className="w-9 h-9 rounded-full bg-rose-500/20 flex items-center justify-center flex-shrink-0">
+          <div className="w-9 h-9 rounded-full bg-rose-500/20 flex items-center justify-center shrink-0">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M4 4l8 8M12 4l-8 8" stroke="#fb7185" strokeWidth="2" strokeLinecap="round" />
             </svg>
           </div>
         ) : (
-          <div className="w-9 h-9 rounded-full bg-zinc-700 flex items-center justify-center flex-shrink-0">
+          <div className="w-9 h-9 rounded-full bg-zinc-700 flex items-center justify-center shrink-0">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
               <circle cx="7" cy="7" r="5" stroke="#71717a" strokeWidth="2" />
             </svg>

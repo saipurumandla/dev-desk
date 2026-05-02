@@ -20,8 +20,8 @@ function connectorLabel(type: string) {
   return type === "github_issues" ? "GitHub Issues" : "HTTP Log";
 }
 
-function connectorIcon(type: string) {
-  return type === "github_issues" ? Github : Terminal;
+function ConnectorIcon({ type }: { type: string }) {
+  return type === "github_issues" ? <Github size={11} /> : <Terminal size={11} />;
 }
 
 function typeColor(type: string) {
@@ -69,7 +69,6 @@ export function ConnectorCard({ connector, projectId, onEdit, onSync, onDeleted 
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const Icon = connectorIcon(connector.connector_type);
 
   const statusDot = connector.last_run_status === "failed"
     ? "bg-rose-500"
@@ -110,7 +109,7 @@ export function ConnectorCard({ connector, projectId, onEdit, onSync, onDeleted 
           "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border",
           typeColor(connector.connector_type)
         )}>
-          <Icon size={11} />
+          <ConnectorIcon type={connector.connector_type} />
           {connectorLabel(connector.connector_type)}
         </span>
         <span className={cn("w-2.5 h-2.5 rounded-full", statusDot)} />

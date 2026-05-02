@@ -72,8 +72,6 @@ export function SyncProgressPanel({ projectId, connector, jobId, open, onOpenCha
 
   useEffect(() => {
     if (!open || !jobId) return;
-    setEvents([]);
-    setDone(false);
 
     const url = `/api/connectors/${projectId}/${connector.id}/sync/${jobId}/stream`;
     const es = new EventSource(url);

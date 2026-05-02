@@ -114,6 +114,7 @@ export default function ConnectorsPage() {
 
       {syncState && (
         <SyncProgressPanel
+          key={syncState.jobId}
           projectId={projectId}
           connector={syncState.connector}
           jobId={syncState.jobId}

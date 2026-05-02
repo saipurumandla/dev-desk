@@ -17,7 +17,7 @@ function JobRow({ job, onDismiss }: { job: TrackedJob; onDismiss: () => void }) 
       className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 shadow-xl shadow-black/40 w-72"
     >
       {/* icon */}
-      <div className="flex-shrink-0">
+      <div className="shrink-0">
         {job.status === "uploading" && (
           <motion.div
             animate={{ y: [0, -3, 0] }}
@@ -73,7 +73,7 @@ function JobRow({ job, onDismiss }: { job: TrackedJob; onDismiss: () => void }) 
       {isTerminal && (
         <button
           onClick={onDismiss}
-          className="flex-shrink-0 text-zinc-600 hover:text-zinc-400 transition-colors"
+          className="shrink-0 text-zinc-600 hover:text-zinc-400 transition-colors"
           aria-label="Dismiss"
         >
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">

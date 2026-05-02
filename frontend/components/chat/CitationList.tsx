@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import { CitationBadge } from "./CitationBadge";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,7 @@ const container = {
   show: { transition: { staggerChildren: 0.08 } },
 };
 
-const item = {
+const item: Variants = {
   hidden: { opacity: 0, y: 12 },
   show: {
     opacity: 1,

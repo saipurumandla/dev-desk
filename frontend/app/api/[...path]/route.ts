@@ -7,14 +7,14 @@ export const dynamic = "force-dynamic";
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:8000";
 const API_KEY = process.env.BACKEND_API_KEY ?? "";
 
-async function proxy(req: NextRequest, { params }: { params: { path: string[] } }) {
-  const token = cookies().get(COOKIE_NAME)?.value;
+async function proxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  const token = (await cookies()).get(COOKIE_NAME)?.value;
   const session = await verifySessionToken(token);
   if (!session) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const path = params.path.join("/");
+  const path = (await params).path.join("/");
   const search = req.nextUrl.search;
   const url = `${BACKEND}/${path}${search}`;
 

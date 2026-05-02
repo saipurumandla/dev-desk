@@ -50,7 +50,7 @@ export function CommandPalette({ items }: Props) {
             transition={{ duration: 0.15 }}
             className="fixed left-1/2 top-[20%] z-50 w-[560px] -translate-x-1/2 rounded-xl border border-zinc-800 bg-zinc-900 shadow-2xl overflow-hidden"
           >
-            <Command className="[&_[cmdk-input-wrapper]]:border-b [&_[cmdk-input-wrapper]]:border-zinc-800">
+            <Command className="**:[[cmdk-input-wrapper]]:border-b **:[[cmdk-input-wrapper]]:border-zinc-800">
               <div className="flex items-center gap-2 px-4 py-3">
                 <Search className="h-4 w-4 text-zinc-500 shrink-0" />
                 <Command.Input
@@ -66,7 +66,7 @@ export function CommandPalette({ items }: Props) {
                   <Command.Group
                     key={group}
                     heading={group}
-                    className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-zinc-600"
+                    className="**:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-zinc-600"
                   >
                     {items
                       .filter((i) => i.group === group)

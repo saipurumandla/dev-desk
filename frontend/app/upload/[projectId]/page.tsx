@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { DropZone } from "@/components/upload/DropZone";
 import { fetchProject, type Project } from "@/lib/api";
 
-export default function UploadPage({ params }: { params: { projectId: string } }) {
+export default function UploadPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { projectId } = use(params);
   const [project, setProject] = useState<Project | null>(null);
   const [indexed, setIndexed] = useState(0);
 
   useEffect(() => {
-    fetchProject(params.projectId).then(setProject).catch(console.error);
-  }, [params.projectId]);
+    fetchProject(projectId).then(setProject).catch(console.error);
+  }, [projectId]);
 
   return (
     <div className="min-h-screen bg-[#09090b] p-8">
@@ -26,14 +27,14 @@ export default function UploadPage({ params }: { params: { projectId: string } }
             </h1>
           </div>
           <Link
-            href={`/chat/${params.projectId}`}
+            href={`/chat/${projectId}`}
             className="px-3 py-1.5 rounded-lg text-xs bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-400 transition-colors"
           >
             Go to Chat →
           </Link>
         </div>
         <DropZone
-          projectId={params.projectId}
+          projectId={projectId}
           onUploadComplete={() => setIndexed((n) => n + 1)}
         />
         {indexed > 0 && (
