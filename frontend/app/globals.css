@@ -1,31 +1,72 @@
 @import 'tailwindcss';
 
-@theme {
-  --color-background: #09090b;
-  --color-surface-1: #18181b;
-  --color-surface-2: #27272a;
-  --color-border: #3f3f46;
-  --color-accent: #6366f1;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* see DESIGN.md, all colours come from here */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141618;
+  --panel: #1b1e21;
+  --line: #2c3034;
+  --text: #e4e6e3;
+  --muted: #949a96;
+  --accent: #4fb3a9;
+  --accent-text: #0f1a19;
+  --sev-high: #e5675e;
+  --sev-mid: #d9a13b;
+  --ok: #6aae7d;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fafaf9;
+  --panel: #f1f2f0;
+  --line: #d9dbd8;
+  --text: #1b1d1f;
+  --muted: #5d6360;
+  --accent: #1f7a72;
+  --accent-text: #ffffff;
+  --sev-high: #b42318;
+  --sev-mid: #8a5a00;
+  --ok: #2e7d32;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-sev-high: var(--sev-high);
+  --color-sev-mid: var(--sev-mid);
+  --color-ok: var(--ok);
+  /* shadcn primitives still use these names */
+  --color-background: var(--bg);
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
 @layer base {
-  :root {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --radius: 0.5rem;
-  }
-
   * {
-    border-color: hsl(var(--border));
+    border-color: var(--line);
   }
 
   body {
-    background-color: #09090b;
-    color: #fafafa;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    background-color: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
   }
 }
