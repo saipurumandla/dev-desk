@@ -4,25 +4,23 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { PlugIcon, Plus } from "lucide-react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { AppShell } from "@/components/shell/AppShell";
 import { ConnectorCard } from "@/components/connectors/ConnectorCard";
 import { ConnectorForm } from "@/components/connectors/ConnectorForm";
 import { SyncProgressPanel } from "@/components/connectors/SyncProgressPanel";
-import { fetchConnectors, fetchProject, type ConnectorConfig } from "@/lib/api";
-import type { Project } from "@/lib/api";
+import { fetchConnectors, type ConnectorConfig } from "@/lib/api";
 
 export default function ConnectorsPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const [project, setProject] = useState<Project | null>(null);
   const [connectors, setConnectors] = useState<ConnectorConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [syncState, setSyncState] = useState<{ connector: ConnectorConfig; jobId: string } | null>(null);
 
   useEffect(() => {
-    Promise.all([fetchProject(projectId), fetchConnectors(projectId)])
-      .then(([proj, conns]) => { setProject(proj); setConnectors(conns); })
+    fetchConnectors(projectId)
+      .then(setConnectors)
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [projectId]);
@@ -40,25 +38,17 @@ export default function ConnectorsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-50">
-      {/* header */}
-      <header className="border-b border-zinc-800 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm">
-          <Link href={`/chat/${projectId}`} className="text-zinc-400 hover:text-zinc-200 transition-colors">
-            {project?.name ?? "…"}
-          </Link>
-          <span className="text-zinc-700">/</span>
-          <span className="text-zinc-100 font-medium">Connectors</span>
-        </div>
-        <Button
-          size="sm"
-          className="bg-indigo-600 hover:bg-indigo-500 text-white"
+    <AppShell section="connectors" projectId={projectId}>
+      <div className="flex items-center justify-between px-6 pt-5">
+        <h1 className="text-xl font-semibold">Connectors</h1>
+        <button
+          type="button"
           onClick={() => setShowForm(true)}
+          className="flex h-8 items-center gap-1.5 rounded bg-accent px-3 text-sm font-medium text-accent-text"
         >
-          <Plus size={14} className="mr-1.5" />
-          Add Connector
-        </Button>
-      </header>
+          <Plus size={16} strokeWidth={1.75} /> Add connector
+        </button>
+      </div>
 
       {/* content */}
       <main className="px-6 py-6">
@@ -122,6 +112,6 @@ export default function ConnectorsPage() {
           onOpenChange={(v) => { if (!v) setSyncState(null); }}
         />
       )}
-    </div>
+    </AppShell>
   );
 }

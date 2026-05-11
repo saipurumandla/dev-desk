@@ -2,7 +2,6 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
 
 function LoginForm() {
   const [username, setUsername] = useState("");
@@ -36,65 +35,48 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950">
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99,102,241,0.08), transparent)",
-        }}
-      />
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 200, damping: 24 }}
-        className="relative w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-8 shadow-2xl"
-      >
-        <div className="mb-8 text-center">
-          <p className="font-mono text-xl font-semibold text-zinc-100">dev-desk</p>
-          <p className="mt-1 text-sm text-zinc-500">Sign in to continue</p>
-        </div>
+    <div className="min-h-screen bg-bg text-text">
+      <div className="mx-auto w-full max-w-sm px-6 pt-[18vh] md:ml-[16vw] md:mr-0">
+        <p className="mb-8 text-sm font-semibold">dev-desk</p>
+        <h1 className="mb-1 text-xl font-semibold">Sign in</h1>
+        <p className="mb-6 text-sm text-muted">Ask your docs, issues and logs.</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Username"
-            autoFocus
-            required
-            autoComplete="username"
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-indigo-500 focus:outline-none"
-          />
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            required
-            autoComplete="current-password"
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-indigo-500 focus:outline-none"
-          />
+          <label className="block text-sm">
+            <span className="mb-1 block">Username</span>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoFocus
+              required
+              autoComplete="username"
+              className="h-8 w-full rounded border border-line bg-bg px-2 text-sm focus:border-accent focus:outline-none"
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block">Password</span>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+              className="h-8 w-full rounded border border-line bg-bg px-2 text-sm focus:border-accent focus:outline-none"
+            />
+          </label>
 
-          {error && (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="text-xs text-rose-400"
-            >
-              {error}
-            </motion.p>
-          )}
+          {error && <p className="text-sm text-sev-high" role="alert">{error}</p>}
 
           <button
             type="submit"
             disabled={loading || !username || !password}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
+            className="h-8 rounded bg-accent px-4 text-sm font-medium text-accent-text transition-opacity duration-[120ms] disabled:opacity-50"
           >
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
-      </motion.div>
+      </div>
     </div>
   );
 }

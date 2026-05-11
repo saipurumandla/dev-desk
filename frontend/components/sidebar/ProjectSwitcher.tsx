@@ -1,106 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
-import { PlugIcon } from "lucide-react";
-import { fetchConnectors, fetchProjects, type ConnectorConfig, type Project } from "@/lib/api";
+import { Plus } from "lucide-react";
+import type { Project } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface Props {
+  projects: Project[];
   activeProjectId?: string;
 }
 
-export function ProjectSwitcher({ activeProjectId }: Props) {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [connectorCounts, setConnectorCounts] = useState<Record<string, number>>({});
-  const pathname = usePathname();
-
-  useEffect(() => {
-    fetchProjects()
-      .then((projs) => {
-        setProjects(projs);
-        projs.forEach((p) => {
-          fetchConnectors(p.id)
-            .then((conns) =>
-              setConnectorCounts((prev) => ({ ...prev, [p.id]: conns.filter((c) => c.is_active).length }))
-            )
-            .catch(() => {});
-        });
-      })
-      .catch(console.error);
-  }, []);
-
+export function ProjectSwitcher({ projects, activeProjectId }: Props) {
   return (
-    <aside className="w-60 shrink-0 bg-zinc-900 border-r border-zinc-800 flex flex-col h-full">
-      <div className="px-4 py-4 border-b border-zinc-800">
-        <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Projects</p>
-      </div>
-      <nav className="flex-1 overflow-y-auto py-2 space-y-0.5 px-2">
+    <nav aria-label="Projects" className="py-2">
+      <p className="px-4 pb-1 text-xs text-muted">Projects</p>
+      <ul>
         {projects.map((p) => {
           const active = p.id === activeProjectId;
           return (
-            <Link key={p.id} href={`/chat/${p.id}`}>
-              <motion.div
-                whileHover={{ x: 2 }}
+            <li key={p.id}>
+              <Link
+                href={`/chat/${p.id}`}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "px-3 py-2.5 rounded-lg cursor-pointer transition-colors",
-                  active
-                    ? "bg-zinc-800 border-l-2 border-indigo-500"
-                    : "hover:bg-zinc-800 border-l-2 border-transparent"
+                  "flex h-8 items-center gap-2 border-l-2 px-4 text-sm transition-colors duration-[120ms]",
+                  active ? "border-accent bg-bg text-text" : "border-transparent text-muted hover:text-text"
                 )}
               >
-                <p className={cn("text-sm truncate", active ? "text-zinc-50" : "text-zinc-400")}>
-                  {p.name}
-                </p>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-xs text-zinc-600">{p.document_count} docs</span>
-                  {p.last_indexed_at && (
-                    <span className="text-xs text-zinc-700">
-                      · {new Date(p.last_indexed_at).toLocaleDateString()}
-                    </span>
-                  )}
-                </div>
-              </motion.div>
-            </Link>
+                <span className="truncate">{p.name}</span>
+                <span className="ml-auto text-xs tabular-nums text-muted">{p.document_count}</span>
+              </Link>
+            </li>
           );
         })}
-      </nav>
-
-      {/* Project actions */}
-      {activeProjectId && (
-        <div className="px-2 py-2 border-t border-zinc-800">
-          <Link href={`/connectors/${activeProjectId}`}>
-            <motion.div
-              whileHover={{ x: 2 }}
-              className={cn(
-                "flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors",
-                pathname?.startsWith(`/connectors/${activeProjectId}`)
-                  ? "text-indigo-400 bg-zinc-800"
-                  : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800"
-              )}
-            >
-              <PlugIcon size={12} />
-              <span>Connectors</span>
-              {(connectorCounts[activeProjectId] ?? 0) > 0 && (
-                <span className="ml-auto bg-zinc-700 text-zinc-400 rounded-full px-1.5 text-[10px]">
-                  {connectorCounts[activeProjectId]}
-                </span>
-              )}
-            </motion.div>
-          </Link>
-        </div>
-      )}
-
-      <div className="px-4 py-3 border-t border-zinc-800">
-        <Link
-          href="/projects"
-          className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
-        >
-          + New project
-        </Link>
-      </div>
-    </aside>
+      </ul>
+      <Link
+        href="/projects"
+        className="mt-1 flex h-8 items-center gap-2 px-4 text-sm text-muted transition-colors duration-[120ms] hover:text-text"
+      >
+        <Plus size={16} strokeWidth={1.75} /> New project
+      </Link>
+    </nav>
   );
 }
