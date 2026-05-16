@@ -21,9 +21,10 @@ export function ThemeToggle() {
       onClick={() => { setTheme(next); listeners.forEach((l) => l()); }}
       aria-label={`Use ${next} theme`}
       title={`Use ${next} theme`}
-      className="flex h-7 w-7 items-center justify-center rounded text-muted transition-colors duration-[120ms] hover:bg-panel hover:text-text"
+      className="flex h-5 items-center gap-1 text-muted transition-colors duration-[120ms] hover:text-text"
     >
-      {theme === "dark" ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />}
+      {theme === "dark" ? <Sun size={12} strokeWidth={1.75} /> : <Moon size={12} strokeWidth={1.75} />}
+      {theme === "dark" ? "Dark" : "Light"}
     </button>
   );
 }

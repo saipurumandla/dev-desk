@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Folder, FolderOpen, Plus } from "lucide-react";
 import type { Project } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +27,7 @@ export function ProjectSwitcher({ projects, activeProjectId }: Props) {
                   active ? "border-accent bg-bg text-text" : "border-transparent text-muted hover:text-text"
                 )}
               >
+                {active ? <FolderOpen size={14} strokeWidth={1.75} className="shrink-0 text-accent" /> : <Folder size={14} strokeWidth={1.75} className="shrink-0" />}
                 <span className="truncate">{p.name}</span>
                 <span className="ml-auto text-xs tabular-nums text-muted">{p.document_count}</span>
               </Link>
@@ -38,7 +39,7 @@ export function ProjectSwitcher({ projects, activeProjectId }: Props) {
         href="/projects"
         className="mt-1 flex h-8 items-center gap-2 px-4 text-sm text-muted transition-colors duration-[120ms] hover:text-text"
       >
-        <Plus size={16} strokeWidth={1.75} /> New project
+        <Plus size={14} strokeWidth={1.75} /> New project
       </Link>
     </nav>
   );

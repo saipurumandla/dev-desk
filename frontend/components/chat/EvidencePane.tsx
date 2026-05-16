@@ -1,0 +1,69 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { Chunk } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { sourceType } from "./sourceTypes";
+
+interface Props {
+  sources: Chunk[];
+  selected: number | null;
+  onSelect: (index: number | null) => void;
+}
+
+export function EvidencePane({ sources, selected, onSelect }: Props) {
+  const refs = useRef<(HTMLLIElement | null)[]>([]);
+
+  useEffect(() => {
+    if (selected) refs.current[selected - 1]?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
+
+  return (
+    <section className="flex h-full flex-col">
+      <header className="flex h-10 shrink-0 items-center justify-between border-b border-line px-4">
+        <h2 className="text-sm font-semibold">Sources</h2>
+        {sources.length > 0 && <span className="text-xs text-muted tabular-nums">{sources.length} used</span>}
+      </header>
+      {sources.length === 0 ? (
+        <p className="px-4 py-3 text-sm text-muted">Ask a question. The docs, issues and log lines behind the answer show up here.</p>
+      ) : (
+        <ol className="overflow-y-auto">
+          {sources.map((c, i) => {
+            const n = i + 1;
+            const t = sourceType(c.source_type);
+            const open = selected === n;
+            const mono = c.source_type === "log" || c.source_type === "ticket";
+            return (
+              <li key={c.id} ref={(el) => { refs.current[i] = el; }} className="border-b border-line">
+                <button
+                  type="button"
+                  onClick={() => onSelect(open ? null : n)}
+                  aria-expanded={open}
+                  className={cn("flex w-full items-start gap-3 px-4 py-2 text-left transition-colors duration-[120ms] hover:bg-panel", open && "bg-panel")}
+                >
+                  <span className={cn("mt-px font-mono text-xs tabular-nums", open ? "text-accent" : "text-muted")}>[{n}]</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-mono text-[13px]">{c.source}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                      <span className={cn("flex items-center gap-1", t.tone)}><t.Icon size={12} strokeWidth={1.75} /> {t.label}</span>
+                      {c.page != null && <> · page {c.page}</>}
+                      <> · part {c.chunk_idx + 1}</>
+                    </span>
+                  </span>
+                  <span className="mt-px text-xs tabular-nums text-muted" title="How close this part is to the question">
+                    {Math.max(0, c.score).toFixed(2)}
+                  </span>
+                </button>
+                {open && (
+                  <div className={cn("max-h-80 overflow-y-auto whitespace-pre-wrap px-4 pb-3 pl-11 [overflow-wrap:anywhere]", mono ? "font-mono text-xs leading-[18px]" : "text-[13px] leading-5")}>
+                    {c.text}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}

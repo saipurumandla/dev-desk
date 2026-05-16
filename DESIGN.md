@@ -1,7 +1,8 @@
-# Dev Desk design — "Console"
+# Dev Desk design — "Console", editor style
 
 Dev Desk is used when something is broken and someone needs an answer: docs, issues,
-logs, code. It should look like a good ops tool. Information first, the evidence for
+logs, code. It should feel like a good code editor: slate panes, file-like tabs, a
+folder sidebar, a status bar at the bottom. Information first, the evidence for
 every answer one glance away. Nothing on the screen is there to look nice.
 
 ## Layout
@@ -21,14 +22,26 @@ Neutrals, one accent, and severity colours that only mean severity.
 
 | Token | Dark | Light | Used for |
 |---|---|---|---|
-| `bg` | `#141618` | `#fafaf9` | page background |
-| `panel` | `#1b1e21` | `#f1f2f0` | side panes, table headers |
-| `line` | `#2c3034` | `#d9dbd8` | borders and row dividers |
-| `text` | `#e4e6e3` | `#1b1d1f` | main text |
-| `muted` | `#949a96` | `#5d6360` | metadata |
-| `accent` | `#4fb3a9` | `#1f7a72` | links, focus ring, the main button, selection |
-| `sev-high` / `sev-mid` | `#e5675e` / `#d9a13b` | `#b42318` / `#8a5a00` | errors and incidents only |
-| `ok` | `#6aae7d` | `#2e7d32` | success only |
+| `bg` | `#303841` | `#fbfcfd` | editor area, the answer |
+| `panel` | `#262c33` | `#eef1f4` | sidebar and sources pane |
+| `chrome` | `#1f242a` | `#e3e7ec` | tab bar and status bar |
+| `line` | `#3d4650` | `#d3d9e0` | borders and row dividers |
+| `text` | `#d8dee9` | `#2e3540` | main text |
+| `muted` | `#a3abb8` | `#5b6574` | metadata |
+| `accent` | `#5fb4b4` | `#1d7272` | cyan: active tab line, links, focus, main button, citations |
+| `sev-high` / `sev-mid` | `#ff8589` / `#f9ae58` | `#b42318` / `#8a5300` | errors and warnings only |
+| `ok` | `#99c794` | `#2f6b2a` | success only |
+
+The dark palette follows the colours of the classic slate editor schemes (Mariana style).
+Every text pair passes WCAG AA in both themes.
+
+Text uses several colours on purpose, like editor syntax colours. Each colour means one
+thing everywhere: headings blue, bold orange, inline code green, list markers purple,
+citations and links cyan. Source types too: docs blue, logs orange, issues green, notes
+purple, the same in the filter, the sources pane and the answer.
+Code blocks have their own palette (`--code-*`), like the editor: keywords purple,
+functions blue, strings green, numbers orange, comments grey. Purple is only for code
+keywords, never for the interface.
 
 The values live in `frontend/app/globals.css` and nowhere else. Use the Tailwind names
 (`bg-panel`, `border-line`, `text-muted`, `text-accent`...). Both themes are real, the
@@ -38,15 +51,34 @@ Severity always has text and an icon too, never colour alone.
 
 ## Type
 
-IBM Plex Sans for the interface, IBM Plex Mono only for log lines, code, ids and
-timestamps. Self-hosted with `@fontsource`, no font CDN. Sizes 12, 13, 14, 16, 20px,
-body 14px. Nothing bigger than 20px inside the app.
+IBM Plex Sans for the interface, IBM Plex Mono only for log lines, code, file names,
+ids and timestamps. Self-hosted with `@fontsource`, no font CDN.
+
+Sizes and letter spacing come from IBM Carbon, the system Plex was drawn for:
+
+| Use | Size / line height | Tracking | Tailwind |
+|---|---|---|---|
+| metadata, table headers | 12 / 16 | 0.32px | `text-xs` |
+| interface text | 14 / 20 | 0.16px | `text-sm` |
+| answers (reading) | 14 / 22, max 72 characters per line | 0.16px | `answer` |
+| section titles | 16 / 24, 600 | | `text-base` |
+| page titles | 20 / 28, 600 | | `text-xl` |
+
+Numbers in tables use `tabular-nums`. Nothing bigger than 20px inside the app.
+
+## Answers
+
+- Answers render as markdown: short headings, lists, tables, code blocks with highlighting.
+- Every claim cites its source inline as a small cyan `[1]`. Hover shows the source,
+  click selects it in the evidence pane on the right.
+- The evidence pane always lists all sources of the current answer: number, type, name,
+  match score. Click opens the excerpt in place.
 
 ## Banned
 
 The lint rule in `frontend/eslint.config.mjs` checks the first five.
 
-- indigo, violet, purple
+- indigo, violet, purple in the interface (purple code keywords are fine)
 - gradients, `backdrop-blur`, glass panels
 - glow or coloured shadows. One plain shadow is allowed, only on menus and dialogs
 - `rounded-xl` and bigger, pill buttons

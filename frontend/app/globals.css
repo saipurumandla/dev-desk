@@ -4,35 +4,50 @@
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #141618;
-  --panel: #1b1e21;
-  --line: #2c3034;
-  --text: #e4e6e3;
-  --muted: #949a96;
-  --accent: #4fb3a9;
-  --accent-text: #0f1a19;
-  --sev-high: #e5675e;
-  --sev-mid: #d9a13b;
-  --ok: #6aae7d;
+  --bg: #303841;
+  --panel: #262c33;
+  --chrome: #1f242a;
+  --line: #3d4650;
+  --text: #d8dee9;
+  --muted: #a3abb8;
+  --accent: #5fb4b4;
+  --accent-text: #14262a;
+  --sev-high: #ff8589;
+  --sev-mid: #f9ae58;
+  --ok: #99c794;
+  --code-bg: #2a3139;
+  --code-keyword: #c695c6;
+  --code-string: #99c794;
+  --code-number: #f9ae58;
+  --code-fn: #7fb0e0;
+  --code-comment: #a3abb8;
 }
 
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #fafaf9;
-  --panel: #f1f2f0;
-  --line: #d9dbd8;
-  --text: #1b1d1f;
-  --muted: #5d6360;
-  --accent: #1f7a72;
+  --bg: #fbfcfd;
+  --panel: #eef1f4;
+  --chrome: #e3e7ec;
+  --line: #d3d9e0;
+  --text: #2e3540;
+  --muted: #5b6574;
+  --accent: #1d7272;
   --accent-text: #ffffff;
   --sev-high: #b42318;
-  --sev-mid: #8a5a00;
-  --ok: #2e7d32;
+  --sev-mid: #8a5300;
+  --ok: #2f6b2a;
+  --code-bg: #f2f4f7;
+  --code-keyword: #7a4e8f;
+  --code-string: #3f6e2f;
+  --code-number: #8a5300;
+  --code-fn: #2f5f99;
+  --code-comment: #6a7382;
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-panel: var(--panel);
+  --color-chrome: var(--chrome);
   --color-line: var(--line);
   --color-text: var(--text);
   --color-muted: var(--muted);
@@ -41,9 +56,26 @@
   --color-sev-high: var(--sev-high);
   --color-sev-mid: var(--sev-mid);
   --color-ok: var(--ok);
+  --color-code: var(--code-bg);
+  /* editor style text colours, same as code */
+  --color-hl-blue: var(--code-fn);
+  --color-hl-orange: var(--code-number);
+  --color-hl-green: var(--code-string);
+  --color-hl-purple: var(--code-keyword);
   /* shadcn primitives still use these names */
   --color-background: var(--bg);
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  /* sizes and tracking from carbon, plex is made for it */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-xs--letter-spacing: 0.32px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-sm--letter-spacing: 0.16px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
@@ -69,4 +101,26 @@
       animation-duration: 0s !important;
     }
   }
+}
+
+/* answers are read: more line height, short lines */
+.answer {
+  max-width: 72ch;
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: 0.16px;
+}
+
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+
+.caret {
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--accent);
+  animation: caret-blink 1s steps(1) infinite;
 }

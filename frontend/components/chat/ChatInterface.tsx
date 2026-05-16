@@ -1,230 +1,157 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { SourcePreview } from "./SourcePreview";
-import { RecordTypeTabs, type RecordType } from "./RecordTypeTabs";
-import { SourceFilterBar } from "./SourceFilterBar";
-import { CitationBadge } from "./CitationBadge";
+import { CornerDownLeft, LoaderCircle, TriangleAlert } from "lucide-react";
+import { AppShell } from "@/components/shell/AppShell";
 import { askQuestion, streamRetrieve, type Chunk } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { Answer } from "./Answer";
+import { EvidencePane } from "./EvidencePane";
+import { SourceTypeFilter } from "./SourceTypeFilter";
+import { sourceType, type SourceFilter } from "./sourceTypes";
 
-interface Props {
-  projectId: string;
-}
-
-interface Message {
+interface Turn {
   id: string;
-  role: "user" | "assistant";
-  text: string;
-  chunks?: Chunk[];
-  streaming?: boolean;
-  loading?: boolean;
+  question: string;
+  filter: SourceFilter;
+  answer: string;
+  sources: Chunk[];
+  state: "searching" | "writing" | "done" | "error";
+  error?: string;
 }
 
-export function ChatInterface({ projectId }: Props) {
-  const [messages, setMessages] = useState<Message[]>([]);
+export function ChatInterface({ projectId }: { projectId: string }) {
+  const [turns, setTurns] = useState<Turn[]>([]);
   const [query, setQuery] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [selectedChunk, setSelectedChunk] = useState<Chunk | null>(null);
-  const [activeTab, setActiveTab] = useState<RecordType>("all");
-  const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  const [filter, setFilter] = useState<SourceFilter>("all");
+  const [focus, setFocus] = useState<{ turn: string; source: number | null } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const busy = turns.some((t) => t.state === "searching" || t.state === "writing");
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [turns]);
 
-  function patchLast(patch: Partial<Message>) {
-    setMessages((prev) => {
-      const next = [...prev];
-      next[next.length - 1] = { ...next[next.length - 1], ...patch };
-      return next;
-    });
+  function patch(id: string, p: Partial<Turn> | ((t: Turn) => Partial<Turn>)) {
+    setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, ...(typeof p === "function" ? p(t) : p) } : t)));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function ask() {
     const q = query.trim();
     if (!q || busy) return;
-
-    setBusy(true);
+    const id = `t-${Date.now()}`;
+    const st = filter === "all" ? undefined : filter;
     setQuery("");
-
-    const userMsg: Message = { id: `u-${Date.now()}`, role: "user", text: q };
-    const assistantMsg: Message = {
-      id: `a-${Date.now()}`,
-      role: "assistant",
-      text: "",
-      chunks: [],
-      loading: true,
-      streaming: false,
-    };
-    setMessages((prev) => [...prev, userMsg, assistantMsg]);
-
-    const sourceType = activeTab === "all" ? undefined : activeTab;
-
+    setTurns((prev) => [...prev, { id, question: q, filter, answer: "", sources: [], state: "searching" }]);
+    setFocus({ turn: id, source: null });
     try {
-      const retrieved = await askQuestion(projectId, q, 5, sourceType);
-      const visible = activeFilters.length
-        ? retrieved.filter((c) => activeFilters.includes(c.source_type ?? "document"))
-        : retrieved;
-      patchLast({ chunks: visible, loading: false, streaming: true });
-
-      for await (const token of streamRetrieve(projectId, q, 5, sourceType)) {
-        setMessages((prev) => {
-          const next = [...prev];
-          const last = next[next.length - 1];
-          next[next.length - 1] = { ...last, text: last.text + token };
-          return next;
-        });
+      const sources = await askQuestion(projectId, q, 5, st);
+      patch(id, { sources, state: "writing" });
+      for await (const token of streamRetrieve(projectId, q, 5, st)) {
+        patch(id, (t) => ({ answer: t.answer + token }));
       }
-    } catch {
-      patchLast({ text: "Something went wrong. Try again.", loading: false, streaming: false });
+      patch(id, { state: "done" });
+    } catch (err) {
+      patch(id, { state: "error", error: err instanceof Error ? err.message : "Something went wrong" });
     } finally {
-      patchLast({ streaming: false });
-      setBusy(false);
       inputRef.current?.focus();
     }
   }
 
+  const shown = turns.find((t) => t.id === focus?.turn) ?? turns[turns.length - 1];
+
   return (
-    <div className="flex h-full">
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* filters bar */}
-        <div className="border-b border-zinc-800 px-4 py-2 space-y-2 shrink-0">
-          <RecordTypeTabs active={activeTab} onChange={setActiveTab} />
-          <SourceFilterBar selected={activeFilters as any} onChange={setActiveFilters as any} />
-        </div>
-
-        {/* message list */}
-        <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6">
-          <AnimatePresence initial={false}>
-            {messages.length === 0 && (
-              <motion.p
-                key="empty"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="text-center text-zinc-600 text-sm mt-16"
-              >
-                Ask anything about your documents.
-              </motion.p>
-            )}
-            {messages.map((msg) =>
-              msg.role === "user" ? (
-                <motion.div
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                  className="flex justify-end"
-                >
-                  <div className="max-w-[75%] px-4 py-2.5 rounded-2xl rounded-tr-sm bg-indigo-500 text-white text-sm leading-relaxed">
-                    {msg.text}
-                  </div>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                  className="flex justify-start"
-                >
-                  <div className="max-w-[85%] space-y-3">
-                    {/* answer bubble */}
-                    <div className="px-4 py-3 rounded-2xl rounded-tl-sm bg-zinc-900 border border-zinc-800">
-                      {msg.loading ? (
-                        <div className="space-y-2 py-1">
-                          {[80, 60, 40].map((w) => (
-                            <div
-                              key={w}
-                              className="h-2.5 rounded bg-zinc-800 animate-pulse"
-                              style={{ width: `${w}%` }}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-zinc-100 text-sm font-mono leading-relaxed whitespace-pre-wrap">
-                          {msg.text}
-                          <AnimatePresence>
-                            {msg.streaming && (
-                              <motion.span
-                                key="cursor"
-                                animate={{ opacity: [1, 0] }}
-                                transition={{ repeat: Infinity, duration: 0.8, ease: [0, 0, 1, 1], times: [0, 0.5] }}
-                                exit={{ opacity: 0 }}
-                                className="inline-block w-[2px] h-[1em] bg-indigo-400 ml-0.5 align-text-bottom"
-                              />
-                            )}
-                          </AnimatePresence>
-                        </p>
-                      )}
-                    </div>
-
-                    {/* citations */}
-                    {!!msg.chunks?.length && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.1 }}
-                        className="flex flex-wrap gap-2 pl-1"
-                      >
-                        {msg.chunks.map((c, i) => (
-                          <button
-                            key={c.id}
-                            onClick={() => setSelectedChunk(c)}
-                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-zinc-600 transition-colors"
-                          >
-                            <CitationBadge
-                              sourceType={c.source_type ?? "document"}
-                              source={c.source}
-                              index={i + 1}
-                            />
-                            <span className="text-zinc-500 font-mono text-xs">
-                              {Math.max(0, Math.round(c.score * 100))}%
-                            </span>
-                          </button>
-                        ))}
-                      </motion.div>
+    <AppShell
+      section="chat"
+      projectId={projectId}
+      left={<SourceTypeFilter value={filter} onChange={setFilter} />}
+      status={shown ? `${shown.sources.length} sources · ${shown.state === "done" ? "answered" : shown.state}` : "Chat"}
+      evidence={
+        <EvidencePane
+          sources={shown?.sources ?? []}
+          selected={shown && focus?.turn === shown.id ? focus.source : null}
+          onSelect={(n) => shown && setFocus({ turn: shown.id, source: n })}
+        />
+      }
+    >
+      <div className="flex h-full flex-col">
+        <div className="flex-1 overflow-y-auto px-8 py-6">
+          {turns.length === 0 ? (
+            <div className="max-w-[72ch] pt-10">
+              <h1 className="text-xl font-semibold">Ask your project</h1>
+              <p className="mt-1 text-sm text-muted">
+                Answers come from your uploaded docs, synced issues and logs, with a numbered source for each claim.
+              </p>
+              <p className="mt-6 text-xs text-muted">For example</p>
+              <ul className="mt-1 space-y-1 text-sm">
+                {["Why did the payment worker restart last night?", "How do we rotate the API keys?", "Which issues mention timeouts?"].map((ex) => (
+                  <li key={ex}>
+                    <button type="button" onClick={() => setQuery(ex)} className="text-accent hover:underline">{ex}</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <ol className="space-y-8">
+              {turns.map((t) => (
+                <li key={t.id} className={cn("border-l-2 pl-5", shown?.id === t.id ? "border-accent" : "border-line")}>
+                  <h2 className="text-base font-semibold">{t.question}</h2>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {t.filter === "all" ? "All sources" : sourceType(t.filter).label}
+                    {t.sources.length > 0 && ` · ${t.sources.length} sources`}
+                  </p>
+                  <div className="mt-3">
+                    {t.state === "searching" && (
+                      <p className="flex items-center gap-2 text-sm text-muted">
+                        <LoaderCircle size={16} strokeWidth={1.75} className="motion-safe:animate-spin" /> Searching your sources…
+                      </p>
+                    )}
+                    {t.answer && <Answer text={t.answer} sources={t.sources} onCite={(n) => setFocus({ turn: t.id, source: n })} />}
+                    {t.state === "writing" && (t.answer ? <span className="caret" aria-hidden /> : <p className="text-sm text-muted">Writing the answer…</p>)}
+                    {t.state === "error" && (
+                      <p role="alert" className="mt-2 flex items-start gap-2 whitespace-pre-wrap text-sm text-sev-high">
+                        <TriangleAlert size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" /> {t.error}
+                      </p>
                     )}
                   </div>
-                </motion.div>
-              )
-            )}
-          </AnimatePresence>
+                </li>
+              ))}
+            </ol>
+          )}
           <div ref={bottomRef} />
         </div>
 
-        {/* input bar */}
-        <div className="border-t border-zinc-800 p-4 shrink-0">
-          <form onSubmit={handleSubmit} className="flex gap-2">
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSubmit(e as any);
-                }
-              }}
-              placeholder="Ask anything about your documents…"
-              disabled={busy}
-              className="flex-1 px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-50 text-sm placeholder:text-zinc-500 focus:outline-none focus:border-indigo-500 disabled:opacity-60"
-            />
+        <form
+          onSubmit={(e) => { e.preventDefault(); ask(); }}
+          className="shrink-0 border-t border-line px-8 py-3"
+        >
+          <div className="flex max-w-[calc(72ch+1.5rem)] items-end gap-2">
+            <label className="flex-1">
+              <span className="sr-only">Question</span>
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); }
+                }}
+                placeholder="Ask about your docs, issues and logs"
+                className="block max-h-40 min-h-8 w-full resize-none rounded border border-line bg-bg px-2 py-1.5 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none"
+              />
+            </label>
             <button
               type="submit"
               disabled={busy || !query.trim()}
-              className="px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 text-white text-sm font-medium transition-colors"
+              className="flex h-8 items-center gap-1.5 rounded bg-accent px-3 text-sm font-medium text-accent-text disabled:opacity-50"
             >
-              {busy ? "…" : "Ask"}
+              Ask <CornerDownLeft size={14} strokeWidth={1.75} />
             </button>
-          </form>
-        </div>
+          </div>
+          <p className="mt-1 text-xs text-muted">Enter to ask, Shift+Enter for a new line</p>
+        </form>
       </div>
-      <SourcePreview chunk={selectedChunk} onClose={() => setSelectedChunk(null)} />
-    </div>
+    </AppShell>
   );
 }
-

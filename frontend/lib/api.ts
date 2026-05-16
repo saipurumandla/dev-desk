@@ -92,7 +92,10 @@ export async function* streamRetrieve(
       ...(sourceType ? { source_type: sourceType } : {}),
     }),
   });
-  if (!res.ok || !res.body) throw new Error("stream failed");
+  if (!res.ok || !res.body) {
+    const detail = await res.json().then((d) => d.detail, () => null);
+    throw new Error(typeof detail === "string" ? detail : `answer failed (${res.status})`);
+  }
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -108,10 +111,14 @@ export async function* streamRetrieve(
       if (!line.startsWith("data: ")) continue;
       const payload = line.slice(6).trim();
       if (payload === "[DONE]") return;
+      let msg: { token?: string; error?: string };
       try {
-        const { token } = JSON.parse(payload) as { token: string };
-        yield token;
-      } catch {}
+        msg = JSON.parse(payload);
+      } catch {
+        continue;
+      }
+      if (msg.error) throw new Error(msg.error);
+      if (msg.token) yield msg.token;
     }
   }
 }
