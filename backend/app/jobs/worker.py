@@ -1,8 +1,9 @@
 import asyncio
+from dataclasses import replace
 import structlog
 from pathlib import Path
 from app.jobs.store import JobStatus, update_job, list_incomplete_jobs
-from app.ingest.loader import load_file
+from app.ingest.upload_router import parse_upload
 from app.ingest.cleaner import clean_text
 from app.ingest.chunker import chunk_text
 from app.ingest.hash_tracker import is_changed, record_hash
@@ -46,22 +47,24 @@ async def _process(job_id: str, project_id: str, file_path: Path, original_name:
             raise ValueError(f"project {project_id} not found")
 
         content = file_path.read_bytes()
-        if not await is_changed(original_name, content):
+        # same file name in two projects is two files
+        hash_key = f"{project_id}/{original_name}"
+        if not await is_changed(hash_key, content):
             log.debug("skipped unchanged file", job_id=job_id, file=original_name)
             await update_job(job_id, JobStatus.completed, processed_files=0)
             return
 
-        raw = load_file(file_path)
-        cleaned = clean_text(raw)
+        source_type, raw = parse_upload(file_path, original_name)
         chunks = chunk_text(
-            cleaned,
+            clean_text(raw),
             source=original_name,
             chunk_size=settings.chunk_size,
             overlap=settings.chunk_overlap,
         )
+        chunks = [replace(c, source_type=source_type) for c in chunks]
         embeddings = embed_texts([c.text for c in chunks])
         upsert_chunks(project.collection_name, chunks, embeddings)
-        await record_hash(original_name, content)
+        await record_hash(hash_key, content)
         await increment_document_count(project_id)
         await update_job(job_id, JobStatus.completed, processed_files=1)
         log.debug("job completed", job_id=job_id, chunks=len(chunks))

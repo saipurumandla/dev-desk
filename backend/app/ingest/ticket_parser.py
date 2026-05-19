@@ -25,7 +25,8 @@ class TicketParser(BaseParser):
             title=issue.get("title", ""),
             body=issue.get("body", "") or "",
             state=issue.get("state", "open"),
-            labels=[lb.get("name", "") for lb in issue.get("labels", [])],
+            # api gives {"name": ..}, exports often plain strings
+            labels=[lb.get("name", "") if isinstance(lb, dict) else str(lb) for lb in issue.get("labels", [])],
         )
 
     def _format(self, r: TicketRecord) -> str:
