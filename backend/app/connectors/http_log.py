@@ -1,9 +1,16 @@
+import json
+import hashlib
 import structlog
 import httpx
 
 log = structlog.get_logger(__name__)
 
 _PER_PAGE = 500
+
+
+
+def _digest(entry: dict) -> str:
+    return hashlib.sha256(json.dumps(entry, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 async def fetch_log_entries(
@@ -42,7 +49,8 @@ async def fetch_log_entries(
         if not isinstance(entry, dict):
             continue
         cursor_val = str(entry.get(cursor_field, "")) if cursor_field else ""
-        key = f"{url}:{cursor_val}" if cursor_val else f"{url}:{id(entry)}"
+        # no cursor: key on content, so repeats are found
+        key = f"{url}:{cursor_val}" if cursor_val else f"{url}:{_digest(entry)}"
         items.append((key, entry))
         if cursor_field and cursor_val:
             last_cursor = cursor_val

@@ -12,7 +12,8 @@ from app.connectors.models import (
     update_connector,
     delete_connector,
 )
-from app.connectors.runner import run_connector, get_progress_queue
+from app.connectors.progress import final_event, get_progress_queue
+from app.connectors.runner import run_connector
 from app.store.project_store import get_project
 
 router = APIRouter(prefix="/connectors")
@@ -141,7 +142,8 @@ async def _sse_generator(job_id: str):
     while True:
         q = get_progress_queue(job_id)
         if q is None:
-            yield "event: done\ndata: {}\n\n"
+            last = final_event(job_id) or {"event": "done", "data": {}}
+            yield f"event: {last['event']}\ndata: {json.dumps(last['data'])}\n\n"
             return
         try:
             event = await asyncio.wait_for(q.get(), timeout=30)

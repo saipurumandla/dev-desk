@@ -81,3 +81,13 @@ def test_entry_to_text():
     text = entry_to_text(entry)
     assert "level: ERROR" in text
     assert "msg: disk full" in text
+
+
+@pytest.mark.asyncio
+async def test_keys_without_cursor_are_stable(mock_endpoint):
+    body = [{"level": "ERROR", "msg": "disk full"}, {"level": "INFO", "msg": "ok"}]
+    mock_endpoint.get("https://logs.example.com/tail").mock(return_value=httpx.Response(200, json=body))
+    first, _ = await fetch_log_entries("https://logs.example.com/tail")
+    second, _ = await fetch_log_entries("https://logs.example.com/tail")
+    assert [k for k, _ in first] == [k for k, _ in second]
+    assert first[0][0] != first[1][0]

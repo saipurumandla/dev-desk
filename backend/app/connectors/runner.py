@@ -12,6 +12,7 @@ from app.connectors.models import (
 )
 from app.connectors.github import fetch_issues
 from app.connectors.http_log import fetch_log_entries, entry_to_text
+from app.connectors.progress import close_queue, open_queue
 from app.ingest.cleaner import clean_text
 from app.ingest.chunker import chunk_text
 from app.ingest.hash_tracker import is_changed, record_hash
@@ -24,13 +25,6 @@ from app.timeutil import utc_now_iso
 
 log = structlog.get_logger(__name__)
 
-_progress_queues: dict[str, asyncio.Queue] = {}
-
-
-def get_progress_queue(job_id: str) -> asyncio.Queue | None:
-    return _progress_queues.get(job_id)
-
-
 async def run_connector(config: ConnectorConfig) -> str:
     """Start a connector run and return the job_id. Runs asynchronously in background."""
     project = await get_project(config.project_id)
@@ -41,8 +35,7 @@ async def run_connector(config: ConnectorConfig) -> str:
     await update_job(job.id, JobStatus.running)
     run = await create_run(config.id, job.id)
 
-    q: asyncio.Queue = asyncio.Queue()
-    _progress_queues[job.id] = q
+    q = open_queue(job.id)
 
     asyncio.create_task(
         _execute_run(config, project.collection_name, job.id, run.id, q)
@@ -62,6 +55,7 @@ async def _execute_run(
     total_new = 0
     total_dup = 0
     indexed_at = utc_now_iso()
+    last: dict | None = None
 
     try:
         await q.put({"event": "start", "data": {"job_id": job_id, "connector_id": config.id}})
@@ -76,7 +70,9 @@ async def _execute_run(
         for hash_key, text, extra_meta in items:
             total_fetched += 1
             content = text.encode()
-            if not await is_changed(hash_key, content):
+            # per project: one source can feed two projects
+            seen_key = f"{config.project_id}/{hash_key}"
+            if not await is_changed(seen_key, content):
                 total_dup += 1
                 continue
 
@@ -95,7 +91,7 @@ async def _execute_run(
             chunks = [replace(c, metadata={**c.metadata, **connector_meta}) for c in chunks]
             embeddings = embed_texts([c.text for c in chunks])
             upsert_chunks(collection_name, chunks, embeddings)
-            await record_hash(hash_key, content)
+            await record_hash(seen_key, content)
             total_new += 1
 
             await q.put({
@@ -111,10 +107,8 @@ async def _execute_run(
         await finish_run(run_id, total_fetched, total_new, total_dup)
         await mark_polled(config.id, "completed")
         await update_job(job_id, JobStatus.completed, processed_files=total_new)
-        await q.put({
-            "event": "done",
-            "data": {"total": total_new, "ms": elapsed_ms},
-        })
+        last = {"event": "done", "data": {"total": total_new, "ms": elapsed_ms}}
+        await q.put(last)
         log.info("connector run complete", connector=config.id, new=total_new, ms=elapsed_ms)
 
     except Exception as exc:
@@ -122,10 +116,11 @@ async def _execute_run(
         await finish_run(run_id, total_fetched, total_new, total_dup, error=str(exc))
         await mark_polled(config.id, "failed", error=str(exc))
         await update_job(job_id, JobStatus.failed, error=str(exc))
-        await q.put({"event": "error", "data": {"message": str(exc)}})
+        last = {"event": "error", "data": {"message": str(exc)}}
+        await q.put(last)
 
     finally:
-        _progress_queues.pop(job_id, None)
+        close_queue(job_id, last)
 
 
 async def _fetch_github(
