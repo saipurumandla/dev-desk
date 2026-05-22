@@ -1,5 +1,7 @@
 import json
+import time
 from fastapi import APIRouter, HTTPException
+from starlette.concurrency import iterate_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, field_validator
 from app.retrieve.retriever import retrieve
@@ -7,6 +9,7 @@ from app.retrieve.cache import cache_key, get_cached, set_cached
 from app.models.chunk import Chunk
 from app.models.source import VALID_SOURCE_TYPES
 from app.store.project_store import get_project
+from app.history.recorder import record_answer
 
 router = APIRouter()
 
@@ -77,6 +80,7 @@ async def retrieve_stream(req: RetrieveRequest) -> StreamingResponse:
     from app.llm.generator import stream_answer, verify_ollama_model
     from app.config import settings
 
+    started = time.monotonic()
     project = await get_project(req.collection)
     collection_name = project.collection_name if project else req.collection
 
@@ -91,12 +95,18 @@ async def retrieve_stream(req: RetrieveRequest) -> StreamingResponse:
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    def event_stream():
+    async def event_stream():
+        parts: list[str] = []
         try:
-            for token in stream_answer(req.query, chunks):
+            # the llm client blocks, keep it off the event loop
+            async for token in iterate_in_threadpool(stream_answer(req.query, chunks)):
+                parts.append(token)
                 yield f"data: {json.dumps({'token': token})}\n\n"
         except Exception as exc:
             yield f"data: {json.dumps({'error': f'answer failed: {exc}'})}\n\n"
+            parts = []
+        if project and parts:
+            await record_answer(project.id, req.query, "".join(parts), chunks, started)
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")

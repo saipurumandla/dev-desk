@@ -77,7 +77,7 @@ async def list_history(project_id: str, limit: int = 50) -> list[QueryHistoryEnt
     async with aiosqlite.connect(settings.db_path) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute(
-            "SELECT * FROM query_history WHERE project_id = ? ORDER BY created_at DESC LIMIT ?",
+            "SELECT * FROM query_history WHERE project_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
             (project_id, limit),
         ) as cursor:
             rows = await cursor.fetchall()
