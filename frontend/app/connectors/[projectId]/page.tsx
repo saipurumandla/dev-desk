@@ -1,117 +1,77 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useParams } from "next/navigation";
-import { motion } from "framer-motion";
-import { PlugIcon, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { use, useEffect, useState } from "react";
+import { Archive, Plus } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
-import { ConnectorCard } from "@/components/connectors/ConnectorCard";
+import { ArchiveDialog } from "@/components/connectors/ArchiveDialog";
 import { ConnectorForm } from "@/components/connectors/ConnectorForm";
-import { SyncProgressPanel } from "@/components/connectors/SyncProgressPanel";
+import { ConnectorTable } from "@/components/connectors/ConnectorTable";
+import { SyncOutput } from "@/components/connectors/SyncOutput";
 import { fetchConnectors, type ConnectorConfig } from "@/lib/api";
 
-export default function ConnectorsPage() {
-  const { projectId } = useParams<{ projectId: string }>();
-  const [connectors, setConnectors] = useState<ConnectorConfig[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [syncState, setSyncState] = useState<{ connector: ConnectorConfig; jobId: string } | null>(null);
+export default function ConnectorsPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { projectId } = use(params);
+  const [connectors, setConnectors] = useState<ConnectorConfig[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [archive, setArchive] = useState(false);
+  const [sync, setSync] = useState<{ connector: ConnectorConfig; jobId: string } | null>(null);
 
   useEffect(() => {
     fetchConnectors(projectId)
       .then(setConnectors)
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .catch((e) => { setConnectors([]); setLoadError(e instanceof Error ? e.message : "could not load"); });
   }, [projectId]);
 
-  function handleCreated(c: ConnectorConfig) {
-    setConnectors(prev => [...prev, c]);
-  }
-
-  function handleDeleted(id: string) {
-    setConnectors(prev => prev.filter(c => c.id !== id));
-  }
-
-  function handleSync(connector: ConnectorConfig, jobId: string) {
-    setSyncState({ connector, jobId });
-  }
+  const list = connectors ?? [];
+  const failed = list.filter((c) => c.last_run_status === "failed").length;
+  const status = connectors === null ? "Loading" : `${list.length} connectors${failed ? ` · ${failed} failed` : ""}`;
 
   return (
-    <AppShell section="connectors" projectId={projectId}>
-      <div className="flex items-center justify-between px-6 pt-5">
-        <h1 className="text-xl font-semibold">Connectors</h1>
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          className="flex h-8 items-center gap-1.5 rounded bg-accent px-3 text-sm font-medium text-accent-text"
-        >
-          <Plus size={16} strokeWidth={1.75} /> Add connector
-        </button>
-      </div>
-
-      {/* content */}
-      <main className="px-6 py-6">
-        {loading ? (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            {[1, 2].map(i => (
-              <div key={i} className="h-40 bg-zinc-900 rounded-xl border border-zinc-800 animate-pulse" />
-            ))}
-          </div>
-        ) : connectors.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center py-24 gap-4"
-          >
-            <PlugIcon size={48} className="text-zinc-600" />
-            <div className="text-center">
-              <p className="text-zinc-300 font-medium">No connectors yet</p>
-              <p className="text-zinc-500 text-sm mt-1">
-                Add a GitHub Issues or HTTP log source to start live syncing.
-              </p>
+    <AppShell section="connectors" projectId={projectId} status={status}>
+      <div className="flex h-full flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex items-end justify-between gap-4 px-6 pb-4 pt-5">
+            <div>
+              <h1 className="text-xl font-semibold">Connectors</h1>
+              <p className="mt-1 text-sm text-muted">Sources that sync into this project on a timer.</p>
             </div>
-            <Button
-              size="sm"
-              className="bg-indigo-600 hover:bg-indigo-500 text-white mt-2"
-              onClick={() => setShowForm(true)}
-            >
-              Add Connector
-            </Button>
-          </motion.div>
-        ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            {connectors.map(c => (
-              <ConnectorCard
-                key={c.id}
-                connector={c}
-                projectId={projectId}
-                onEdit={() => {}}
-                onSync={handleSync}
-                onDeleted={handleDeleted}
-              />
-            ))}
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setArchive(true)}
+                className="flex h-8 items-center gap-1.5 rounded border border-line px-3 text-sm text-muted hover:text-text">
+                <Archive size={14} strokeWidth={1.75} /> Archive
+              </button>
+              <button type="button" onClick={() => setAdding(true)}
+                className="flex h-8 items-center gap-1.5 rounded bg-accent px-3 text-sm font-medium text-accent-text">
+                <Plus size={14} strokeWidth={1.75} /> Add connector
+              </button>
+            </div>
           </div>
+          {loadError && <p role="alert" className="px-6 pb-3 text-sm text-sev-high">{loadError}</p>}
+          {connectors === null ? (
+            <p className="px-6 text-sm text-muted">Loading connectors</p>
+          ) : list.length === 0 ? (
+            <div className="mx-6 border-t border-line pt-4 text-sm">
+              <p>No connectors yet.</p>
+              <p className="mt-1 text-muted">Add a GitHub repository or an HTTP log endpoint, new items get indexed on their own.</p>
+            </div>
+          ) : (
+            <ConnectorTable
+              projectId={projectId}
+              connectors={list}
+              onChanged={(c) => setConnectors((prev) => (prev ?? []).map((x) => (x.id === c.id ? c : x)))}
+              onDeleted={(id) => setConnectors((prev) => (prev ?? []).filter((x) => x.id !== id))}
+              onSync={(connector, jobId) => setSync({ connector, jobId })}
+            />
+          )}
+        </div>
+        {sync && (
+          <SyncOutput key={sync.jobId} projectId={projectId} connector={sync.connector} jobId={sync.jobId} onClose={() => setSync(null)} />
         )}
-      </main>
-
-      <ConnectorForm
-        projectId={projectId}
-        open={showForm}
-        onOpenChange={setShowForm}
-        onCreated={handleCreated}
-      />
-
-      {syncState && (
-        <SyncProgressPanel
-          key={syncState.jobId}
-          projectId={projectId}
-          connector={syncState.connector}
-          jobId={syncState.jobId}
-          open={true}
-          onOpenChange={(v) => { if (!v) setSyncState(null); }}
-        />
-      )}
+      </div>
+      <ConnectorForm projectId={projectId} open={adding} onOpenChange={setAdding}
+        onCreated={(c) => setConnectors((prev) => [...(prev ?? []), c])} />
+      <ArchiveDialog projectId={projectId} connectors={list} open={archive} onOpenChange={setArchive} />
     </AppShell>
   );
 }

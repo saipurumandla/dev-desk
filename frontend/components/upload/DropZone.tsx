@@ -2,58 +2,64 @@
 
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
+import { Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useJobs } from "@/lib/jobs-context";
 
-interface Props {
-  projectId: string;
-  onUploadComplete?: () => void;
-}
+export const ACCEPT = {
+  "application/pdf": [".pdf"],
+  "text/plain": [".txt", ".log"],
+  "text/markdown": [".md"],
+  "application/json": [".json"],
+};
 
-export function DropZone({ projectId }: Props) {
+export function DropZone({ projectId }: { projectId: string }) {
   const { addUpload } = useJobs();
   const [busy, setBusy] = useState(false);
+  const [rejected, setRejected] = useState<string[]>([]);
 
   const onDrop = useCallback(
-    async (acceptedFiles: File[]) => {
-      if (!acceptedFiles.length || busy) return;
+    async (files: File[], refused: { file: File }[]) => {
+      setRejected(refused.map((r) => r.file.name));
+      if (!files.length) return;
       setBusy(true);
       try {
-        await addUpload(projectId, acceptedFiles[0]);
+        // one by one, the server indexes in a queue anyway
+        for (const file of files) await addUpload(projectId, file);
       } finally {
         setBusy(false);
       }
     },
-    [projectId, busy, addUpload]
+    [projectId, addUpload]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: {
-      "application/pdf": [".pdf"],
-      "text/plain": [".txt", ".log"],
-      "text/markdown": [".md"],
-      "application/json": [".json"],
-    },
-    multiple: false,
-    disabled: busy,
+    onDrop, accept: ACCEPT, maxSize: 50 * 1024 * 1024, disabled: busy,
   });
 
   return (
-    <div
-      {...getRootProps()}
-      className={cn(
-        "border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors duration-200",
-        isDragActive ? "border-indigo-500 bg-indigo-500/5" : "border-zinc-700 hover:border-zinc-500",
-        busy && "opacity-50 cursor-not-allowed"
+    <div>
+      <div
+        {...getRootProps()}
+        className={cn(
+          "flex cursor-pointer items-center gap-4 rounded border border-dashed px-5 py-6 transition-colors duration-[120ms]",
+          isDragActive ? "border-accent bg-panel" : "border-line hover:border-muted",
+          busy && "cursor-wait opacity-60"
+        )}
+      >
+        <input {...getInputProps()} />
+        <Upload size={20} strokeWidth={1.75} className="shrink-0 text-accent" />
+        <div className="text-sm">
+          <p>{isDragActive ? "Drop to upload" : busy ? "Uploading" : "Drop files here, or click to pick them"}</p>
+          <p className="mt-0.5 text-xs text-muted">
+            <span className="text-hl-blue">.pdf .txt</span> docs · <span className="text-hl-orange">.log</span> logs ·{" "}
+            <span className="text-hl-green">.json</span> GitHub issues · <span className="text-hl-purple">.md</span> notes · up to 50 MB
+          </p>
+        </div>
+      </div>
+      {rejected.length > 0 && (
+        <p role="alert" className="mt-2 text-xs text-sev-high">Skipped, wrong type or too big: {rejected.join(", ")}</p>
       )}
-    >
-      <input {...getInputProps()} />
-      <p className="text-sm text-zinc-400">
-        {isDragActive
-          ? "Drop file here"
-          : "Drag & drop a PDF, .txt, .md, .log, or .json file, or click to select"}
-      </p>
     </div>
   );
 }

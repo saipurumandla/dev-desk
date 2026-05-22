@@ -4,6 +4,7 @@ import { Check, LoaderCircle, Upload, X, TriangleAlert } from "lucide-react";
 import { useJobs, type TrackedJob } from "@/lib/jobs-context";
 
 const STATUS = {
+  pending: { label: "Queued", Icon: LoaderCircle, tone: "text-muted" },
   uploading: { label: "Uploading", Icon: Upload, tone: "text-muted" },
   running: { label: "Indexing", Icon: LoaderCircle, tone: "text-accent" },
   completed: { label: "Indexed", Icon: Check, tone: "text-ok" },

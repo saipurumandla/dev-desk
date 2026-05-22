@@ -9,7 +9,8 @@ import {
   useState,
 } from "react";
 import { fetchJob, uploadFile, type IngestionJob, type JobStatus } from "./api";
-import type { DisplayStatus } from "@/components/upload/IngestionStatusBadge";
+
+export type DisplayStatus = JobStatus | "uploading";
 
 export interface TrackedJob {
   id: string;
