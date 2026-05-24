@@ -233,3 +233,36 @@ export async function restoreChunk(projectId: string, chunkId: string): Promise<
   if (!res.ok) throw new Error("failed to restore chunk");
   return res.json();
 }
+
+// activity
+
+export interface Analytics {
+  project_id: string;
+  total_queries: number;
+  avg_latency_ms: number;
+  avg_faithfulness: number | null;
+  top_sources: { source: string; count: number }[];
+  daily_volume: { date: string; count: number }[];
+}
+
+export interface HistoryEntry {
+  id: string;
+  query: string;
+  answer: string;
+  source_ids: string[];
+  latency_ms: number;
+  faithfulness_score: number | null;
+  created_at: string;
+}
+
+export async function fetchAnalytics(projectId: string): Promise<Analytics> {
+  const res = await fetch(`${BASE}/analytics/${projectId}`);
+  if (!res.ok) throw new Error("failed to load activity");
+  return res.json();
+}
+
+export async function fetchHistory(projectId: string, limit = 50): Promise<HistoryEntry[]> {
+  const res = await fetch(`${BASE}/history/${projectId}?limit=${limit}`);
+  if (!res.ok) throw new Error("failed to load history");
+  return res.json();
+}

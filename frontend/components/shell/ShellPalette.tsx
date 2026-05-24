@@ -12,6 +12,7 @@ export function ShellPalette({ projects, projectId }: { projects: Project[]; pro
         { id: "chat", label: "Ask a question", group: "This project", onSelect: go(`/chat/${projectId}`) },
         { id: "upload", label: "Upload files", group: "This project", onSelect: go(`/upload/${projectId}`) },
         { id: "connectors", label: "Manage connectors", group: "This project", onSelect: go(`/connectors/${projectId}`) },
+        { id: "activity", label: "See activity and history", group: "This project", onSelect: go(`/activity/${projectId}`) },
       ]
     : [];
   const items = [
