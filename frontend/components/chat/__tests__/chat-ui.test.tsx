@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Chunk } from "@/lib/api";
+import { Answer } from "../Answer";
+import { EvidencePane } from "../EvidencePane";
+import { SourceTypeFilter } from "../SourceTypeFilter";
+
+afterEach(cleanup);
+Element.prototype.scrollIntoView = vi.fn();
+
+const chunk = (n: number, over: Partial<Chunk> = {}): Chunk => ({
+  id: `c${n}`, text: `excerpt ${n}`, source: `file${n}.md`, chunk_idx: 0, score: 0.5, page: null, source_type: "document", ...over,
+});
+
+describe("Answer", () => {
+  it("turns [n] into citation buttons that open the source", async () => {
+    const onCite = vi.fn();
+    render(<Answer text={"Restart the worker [2]. See also [7]."} sources={[chunk(1), chunk(2, { page: 4 })]} onCite={onCite} />);
+    const cite = screen.getByRole("button", { name: "2" });
+    expect(cite.getAttribute("title")).toBe("file2.md, page 4");
+    await userEvent.click(cite);
+    expect(onCite).toHaveBeenCalledWith(2);
+    // no source 7, so it stays plain text
+    expect(screen.queryByRole("button", { name: "7" })).toBeNull();
+    expect(screen.getByText(/See also \[7\]/)).toBeTruthy();
+  });
+
+  it("renders fenced code with its language and a copy button", () => {
+    render(<Answer text={"```bash\ncurl localhost:8000/health\n```"} sources={[]} onCite={() => {}} />);
+    expect(screen.getByText("bash")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /copy/i })).toBeTruthy();
+  });
+
+  it("keeps links outside the app in a new tab", () => {
+    render(<Answer text={"[docs](https://example.com/x)"} sources={[]} onCite={() => {}} />);
+    const a = screen.getByRole("link", { name: "docs" });
+    expect(a.getAttribute("target")).toBe("_blank");
+    expect(a.getAttribute("rel")).toContain("noreferrer");
+  });
+});
+
+describe("EvidencePane", () => {
+  it("shows a hint before the first question", () => {
+    render(<EvidencePane sources={[]} selected={null} onSelect={() => {}} />);
+    expect(screen.getByText(/Ask a question/)).toBeTruthy();
+  });
+
+  it("lists sources with type and expands the selected one", async () => {
+    const onSelect = vi.fn();
+    const sources = [chunk(1), chunk(2, { source: "api.log", source_type: "log", text: "ERROR db timeout" })];
+    const { rerender } = render(<EvidencePane sources={sources} selected={null} onSelect={onSelect} />);
+    expect(screen.getByText("2 used")).toBeTruthy();
+    expect(screen.queryByText("ERROR db timeout")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /api\.log/ }));
+    expect(onSelect).toHaveBeenCalledWith(2);
+    rerender(<EvidencePane sources={sources} selected={2} onSelect={onSelect} />);
+    expect(screen.getByText("ERROR db timeout")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /api\.log/ }).getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("SourceTypeFilter", () => {
+  it("is a radio group that reports the picked type", async () => {
+    const onChange = vi.fn();
+    render(<SourceTypeFilter value="all" onChange={onChange} />);
+    expect((screen.getByRole("radio", { name: /All sources/ }) as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(screen.getByRole("radio", { name: /Logs/ }));
+    expect(onChange).toHaveBeenCalledWith("log");
+  });
+});
