@@ -76,12 +76,14 @@ Numbers in tables use `tabular-nums`. Nothing bigger than 20px inside the app.
 
 ## Banned
 
-The lint rule in `frontend/eslint.config.mjs` checks the first five.
+The lint rule in `frontend/eslint.config.mjs` fails the build on the first five, and on
+Tailwind's own colour scales (`zinc-400`, `sky-500`...). `lib/__tests__/design-guard.test.ts`
+checks the CSS: no gradients or blur, and no purple in the interface tokens.
 
 - indigo, violet, purple in the interface (purple code keywords are fine)
 - gradients, `backdrop-blur`, glass panels
 - glow or coloured shadows. One plain shadow is allowed, only on menus and dialogs
-- `rounded-xl` and bigger, pill buttons
+- `rounded-xl` and bigger, `rounded-full`, pill buttons
 - hardcoded colours in classes (`bg-[#09090b]`), use tokens
 - animations when something appears. Only 120ms colour changes on hover, focus, press,
   and nothing at all with `prefers-reduced-motion`
