@@ -1,4 +1,5 @@
 import hashlib
+import re
 from app.models.chunk import Chunk
 
 
@@ -13,7 +14,9 @@ def chunk_text(
     if overlap < 0 or overlap >= chunk_size:
         raise ValueError(f"overlap must be 0 <= overlap < chunk_size, got {overlap}")
 
-    words = text.split()
+    # size counts words, line breaks stay for logs
+    tokens = re.findall(r"\n+|[^\s]+", text)
+    words = [i for i, t in enumerate(tokens) if not t.startswith("\n")]
     if not words:
         return []
 
@@ -22,12 +25,22 @@ def chunk_text(
 
     while start < len(words):
         end = start + chunk_size
-        window = words[start:end]
+        piece = tokens[words[start]:words[min(end, len(words)) - 1] + 1]
         idx = len(chunks)
         chunk_id = hashlib.sha256(f"{source}{idx}".encode()).hexdigest()
-        chunks.append(Chunk(id=chunk_id, text=" ".join(window), source=source, chunk_idx=idx))
+        chunks.append(Chunk(id=chunk_id, text=_join(piece), source=source, chunk_idx=idx))
         if end >= len(words):
             break
         start = end - overlap
 
     return chunks
+
+
+def _join(tokens: list[str]) -> str:
+    out = ""
+    for t in tokens:
+        if t.startswith("\n"):
+            out += "\n\n" if len(t) > 1 else "\n"
+        else:
+            out += t if not out or out.endswith("\n") else f" {t}"
+    return out

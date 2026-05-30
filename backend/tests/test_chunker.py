@@ -68,3 +68,18 @@ def test_clean_then_chunk():
     cleaned = clean_text(raw)
     chunks = chunk_text(cleaned, source="doc.txt", chunk_size=100)
     assert len(chunks) >= 1
+
+
+def test_line_breaks_survive_chunking():
+    text = '{"level": "ERROR", "msg": "db timeout"}\n{"level": "INFO", "msg": "retry ok"}\n\n#12 Login fails\nstate: open'
+    [c] = chunk_text(text, source="api.log", chunk_size=100, overlap=10)
+    assert c.text == text
+
+
+def test_line_breaks_do_not_change_sizes_or_ids():
+    words = [f"w{i}" for i in range(250)]
+    flat = chunk_text(" ".join(words), source="s", chunk_size=100, overlap=20)
+    lined = chunk_text("\n".join(words), source="s", chunk_size=100, overlap=20)
+    assert [c.id for c in flat] == [c.id for c in lined]
+    assert [c.text.split() for c in flat] == [c.text.split() for c in lined]
+    assert lined[1].text.startswith("w80\nw81")
