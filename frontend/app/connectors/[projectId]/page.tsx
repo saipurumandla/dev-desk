@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { Archive, Plus } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 import { ArchiveDialog } from "@/components/connectors/ArchiveDialog";
@@ -17,11 +17,13 @@ export default function ConnectorsPage({ params }: { params: Promise<{ projectId
   const [archive, setArchive] = useState(false);
   const [sync, setSync] = useState<{ connector: ConnectorConfig; jobId: string } | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     fetchConnectors(projectId)
-      .then(setConnectors)
-      .catch((e) => { setConnectors([]); setLoadError(e instanceof Error ? e.message : "could not load"); });
+      .then((list) => { setConnectors(list); setLoadError(null); })
+      .catch((e) => { setConnectors((prev) => prev ?? []); setLoadError(e instanceof Error ? e.message : "could not load"); });
   }, [projectId]);
+
+  useEffect(load, [load]);
 
   const list = connectors ?? [];
   const failed = list.filter((c) => c.last_run_status === "failed").length;
@@ -66,7 +68,8 @@ export default function ConnectorsPage({ params }: { params: Promise<{ projectId
           )}
         </div>
         {sync && (
-          <SyncOutput key={sync.jobId} projectId={projectId} connector={sync.connector} jobId={sync.jobId} onClose={() => setSync(null)} />
+          <SyncOutput key={sync.jobId} projectId={projectId} connector={sync.connector} jobId={sync.jobId}
+            onClose={() => setSync(null)} onFinished={load} />
         )}
       </div>
       <ConnectorForm projectId={projectId} open={adding} onOpenChange={setAdding}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConnectorConfig } from "@/lib/api";
@@ -14,6 +14,7 @@ vi.mock("@/lib/api", () => api);
 
 import { ConnectorForm } from "../ConnectorForm";
 import { ConnectorTable } from "../ConnectorTable";
+import { SyncOutput } from "../SyncOutput";
 
 const conn: ConnectorConfig = {
   id: "c1", project_id: "p1", connector_type: "github_issues",
@@ -91,5 +92,42 @@ describe("ConnectorForm", () => {
     expect(screen.getByRole("radio", { name: /HTTP logs/ }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("URL")).toBeTruthy();
     expect(screen.queryByText("Owner")).toBeNull();
+  });
+});
+
+class FakeSource {
+  static last: FakeSource;
+  listeners: Record<string, (e: { data?: string }) => void> = {};
+  closed = false;
+  constructor(public url: string) {
+    FakeSource.last = this;
+  }
+  addEventListener(name: string, f: (e: { data?: string }) => void) {
+    this.listeners[name] = f;
+  }
+  close() {
+    this.closed = true;
+  }
+  fire(name: string, data: object) {
+    act(() => this.listeners[name]?.({ data: JSON.stringify(data) }));
+  }
+}
+
+describe("SyncOutput", () => {
+  it("prints events and tells the page when the sync is over", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.stubGlobal("EventSource", FakeSource);
+    const onFinished = vi.fn();
+    render(<SyncOutput projectId="p1" connector={conn} jobId="job-12345678" onClose={() => {}} onFinished={onFinished} />);
+    const es = FakeSource.last;
+    expect(es.url).toBe("/api/connectors/p1/c1/sync/job-12345678/stream");
+    es.fire("progress", { fetched: 2, new: 1, duplicate: 1 });
+    expect(screen.getByText(/fetched 2, new 1, same as before 1/)).toBeTruthy();
+    expect(onFinished).not.toHaveBeenCalled();
+    es.fire("done", { total: 1, ms: 40 });
+    expect(screen.getByText(/finished: 1 new items in 40 ms/)).toBeTruthy();
+    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(es.closed).toBe(true);
+    vi.unstubAllGlobals();
   });
 });

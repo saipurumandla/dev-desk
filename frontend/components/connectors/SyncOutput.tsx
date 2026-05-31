@@ -24,10 +24,22 @@ export function describe(event: string, d: Record<string, unknown>): string {
 }
 
 // like the build output panel of an editor
-export function SyncOutput({ projectId, connector, jobId, onClose }: { projectId: string; connector: ConnectorConfig; jobId: string; onClose: () => void }) {
+interface Props {
+  projectId: string;
+  connector: ConnectorConfig;
+  jobId: string;
+  onClose: () => void;
+  onFinished?: () => void;
+}
+
+export function SyncOutput({ projectId, connector, jobId, onClose, onFinished }: Props) {
   const [lines, setLines] = useState<Line[]>([]);
   const [finished, setFinished] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const finishedRef = useRef(onFinished);
+  useEffect(() => {
+    finishedRef.current = onFinished;
+  }, [onFinished]);
 
   useEffect(() => {
     const es = new EventSource(`/api/connectors/${projectId}/${connector.id}/sync/${jobId}/stream`);
@@ -39,6 +51,7 @@ export function SyncOutput({ projectId, connector, jobId, onClose }: { projectId
       if (event === "done" || event === "error") {
         setFinished(true);
         es.close();
+        finishedRef.current?.();
       }
     };
     for (const name of ["start", "progress", "done", "error"]) es.addEventListener(name, on(name));
