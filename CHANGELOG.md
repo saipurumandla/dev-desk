@@ -1,5 +1,48 @@
 # Changelog
 
+## v7.0.0 — May 2026
+
+New look and a local first stack. Answers read like a document, every claim points to
+its source.
+
+- Editor style interface: slate theme with light mode, file tabs, folder sidebar,
+  status bar, IBM Plex type. Rules in DESIGN.md, enforced by lint and a CSS test
+- Answers render as markdown with code blocks and inline `[n]` citations that open
+  the source excerpt in a side pane
+- Upload many files at once; logs, GitHub issues and notes keep their source type
+- Connectors as a table with live sync output and an archive view
+- Activity tab: question history, answer time, grounding, most used sources
+- Local Ollama with qwen3.6 by default, search works without a model
+- Python 3.13, chromadb 1.x with a migration script, Next 16, React 19, Tailwind 4
+- Fixes: connector dedupe across projects, stable keys for logs without a cursor,
+  line breaks kept in stored chunks, sync times shown in the right time zone
+- CI for backend tests and frontend lint, types, tests and build
+
+## v6.0.0 — March 2026
+
+Live source connectors.
+
+- GitHub issues connector, fetching incrementally over the REST API
+- HTTP log connector for any JSON endpoint, with an optional cursor field
+- Scheduler polling due connectors every minute
+- Archive sweeper retiring old connector chunks, with restore by id
+- Connector page, sync progress over SSE, archive drawer
+
+## v5.2.0 — January 2026
+
+- Job tracking moved into a shared context, global upload toasts
+- JSON uploads and correct file names through the ingest pipeline
+
+## v5.1.0 — December 2025
+
+Production hardening.
+
+- API key middleware, per client rate limiting, request ids in logs
+- Readiness endpoint checking the store, database and LLM
+- Job recovery on startup, Ollama as a provider
+- Session login with a server side API proxy, several users
+- Docker images and compose stack, rotating JSON logs
+
 ## v5.0.0 — December 2025
 
 Production platform. Retrieval quality measured, history stored, analytics dashboarded.
