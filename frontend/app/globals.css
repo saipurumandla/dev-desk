@@ -21,6 +21,7 @@
   --code-number: #f9ae58;
   --code-fn: #7fb0e0;
   --code-comment: #a3abb8;
+  --code-yellow: #fac863;
 }
 
 [data-theme='light'] {
@@ -42,6 +43,7 @@
   --code-number: #8a5300;
   --code-fn: #2f5f99;
   --code-comment: #6a7382;
+  --code-yellow: #6e5a00;
 }
 
 @theme inline {
@@ -62,6 +64,7 @@
   --color-hl-orange: var(--code-number);
   --color-hl-green: var(--code-string);
   --color-hl-purple: var(--code-keyword);
+  --color-hl-yellow: var(--code-yellow);
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
   /* sizes and tracking from carbon, plex is made for it */
   --text-xs: 12px;

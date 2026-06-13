@@ -83,3 +83,12 @@ def test_line_breaks_do_not_change_sizes_or_ids():
     assert [c.id for c in flat] == [c.id for c in lined]
     assert [c.text.split() for c in flat] == [c.text.split() for c in lined]
     assert lined[1].text.startswith("w80\nw81")
+
+
+def test_code_chunks_keep_exact_lines():
+    from app.ingest.chunker import chunk_lines
+    code = "\n".join(f"    line_{i} = {i}" for i in range(1, 131)) + "\n\n"
+    chunks = chunk_lines(code, source="app/x.py", max_lines=60, overlap=10)
+    assert [(c.metadata["start_line"], c.metadata["end_line"]) for c in chunks] == [("1", "60"), ("51", "110"), ("101", "130")]
+    assert chunks[0].text.splitlines()[0] == "    line_1 = 1"
+    assert chunks[-1].text.endswith("    line_130 = 130")

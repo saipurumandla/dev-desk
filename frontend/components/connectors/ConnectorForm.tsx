@@ -93,7 +93,16 @@ export function ConnectorForm({ projectId, open, onOpenChange, onCreated }: Prop
                 const c = CONNECTOR_TYPES[t];
                 return { value: t, label: <><c.Icon size={14} strokeWidth={1.75} className={c.tone} /> {c.label}</> };
               })} />
-            {type === "github_issues" ? (
+            {type === "git_repo" ? (
+              <>
+                <Field label="Repository" hint="https url or a path on the server. Only text files are read, nothing in the repo is run.">
+                  <Input value={f.repoUrl} onChange={(e) => set({ repoUrl: e.target.value })} placeholder="https://github.com/acme/billing-service.git" />
+                </Field>
+                <Field label="Branch" hint="Empty means the default branch.">
+                  <Input value={f.branch} onChange={(e) => set({ branch: e.target.value })} placeholder="main" />
+                </Field>
+              </>
+            ) : type === "github_issues" ? (
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Owner"><Input value={f.owner} onChange={(e) => set({ owner: e.target.value })} placeholder="acme" /></Field>
@@ -147,9 +156,13 @@ export function ConnectorForm({ projectId, open, onOpenChange, onCreated }: Prop
                   {POLL.map((m) => <option key={m} value={m}>{POLL_LABEL[m]}</option>)}
                 </select>
               </Field>
-              <Field label="Keep for (days)" hint="Empty keeps items forever.">
-                <Input type="number" min={1} value={f.retentionDays} onChange={(e) => set({ retentionDays: e.target.value })} placeholder="60" />
-              </Field>
+              {type === "git_repo" ? (
+                <p className="self-end pb-1 text-xs text-muted">Code stays searchable while it is in the repo.</p>
+              ) : (
+                <Field label="Keep for (days)" hint="Empty keeps items forever.">
+                  <Input type="number" min={1} value={f.retentionDays} onChange={(e) => set({ retentionDays: e.target.value })} placeholder="60" />
+                </Field>
+              )}
             </div>
             {error && <p role="alert" className="text-sm text-sev-high">{error}</p>}
           </div>

@@ -46,6 +46,11 @@ def delete_chunks(collection_name: str, chunk_ids: list[str]) -> None:
     logger.debug("deleted %d chunks from collection %s", len(chunk_ids), collection_name)
 
 
+def delete_source(collection_name: str, source: str) -> None:
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
+    col.delete(where={"source": {"$eq": source}})
+
+
 def get_chunks_by_connector(
     collection_name: str,
     connector_id: str,

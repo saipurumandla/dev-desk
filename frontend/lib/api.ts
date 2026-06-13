@@ -145,7 +145,7 @@ export async function askQuestion(
 
 // ── Connectors ──────────────────────────────────────────────────────────────
 
-export type ConnectorType = "github_issues" | "http_log";
+export type ConnectorType = "github_issues" | "http_log" | "git_repo";
 
 export interface ConnectorConfig {
   id: string;

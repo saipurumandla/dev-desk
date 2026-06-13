@@ -3,7 +3,7 @@ import json
 from datetime import timedelta
 import structlog
 from app.archive.store import archive_chunk
-from app.connectors.models import list_connectors
+from app.connectors.models import ConnectorType, list_connectors
 from app.store.project_store import list_projects
 from app.store.vector_store import get_chunks_by_connector, delete_chunks
 from app.timeutil import utc_now
@@ -27,7 +27,8 @@ async def sweep_expired_chunks() -> None:
     for project in projects:
         connectors = await list_connectors(project.id)
         for config in connectors:
-            if config.retention_days is None:
+            # code is the repo as it is now, it never gets old
+            if config.retention_days is None or config.connector_type == ConnectorType.git_repo:
                 continue
             cutoff = (
                 utc_now() - timedelta(days=config.retention_days)

@@ -80,3 +80,20 @@ group("sync output and file kinds", () => {
     expect(fileKind("spec.pdf").label).toBe("Doc");
   });
 });
+
+group("git connector", () => {
+  it("builds config and checks url and branch", () => {
+    const ok = buildConfig("git_repo", { ...EMPTY_FIELDS, repoUrl: " https://github.com/acme/billing.git ", branch: "release/2.1" });
+    if ("error" in ok) throw new Error(ok.error);
+    expect(JSON.parse(ok.config_json)).toEqual({ url: "https://github.com/acme/billing.git", branch: "release/2.1" });
+    expect(ok.retention_days).toBeNull();
+    expect(buildConfig("git_repo", { ...EMPTY_FIELDS, repoUrl: "git@github.com:acme/x.git" })).toHaveProperty("error");
+    expect(buildConfig("git_repo", { ...EMPTY_FIELDS, repoUrl: "/srv/x", branch: "-x" })).toHaveProperty("error");
+  });
+
+  it("names repos like the server", () => {
+    const c = { ...base, connector_type: "git_repo" as const };
+    expect(connectorName({ ...c, config_json: '{"url":"https://github.com/acme/billing.git","branch":"main"}' })).toBe("acme/billing @ main");
+    expect(connectorName({ ...c, config_json: '{"url":"/srv/mirrors/billing"}' })).toBe("billing");
+  });
+});

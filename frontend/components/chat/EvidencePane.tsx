@@ -32,7 +32,7 @@ export function EvidencePane({ sources, selected, onSelect }: Props) {
             const n = i + 1;
             const t = sourceType(c.source_type);
             const open = selected === n;
-            const mono = c.source_type === "log" || c.source_type === "ticket";
+            const mono = c.source_type === "log" || c.source_type === "ticket" || c.source_type === "code";
             return (
               <li key={c.id} ref={(el) => { refs.current[i] = el; }} className="border-b border-line">
                 <button

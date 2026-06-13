@@ -43,6 +43,7 @@ ALTER TABLE ingestion_jobs ADD COLUMN connector_id TEXT
 class ConnectorType(str, Enum):
     github_issues = "github_issues"
     http_log = "http_log"
+    git_repo = "git_repo"
 
 
 class ConnectorConfig(BaseModel):

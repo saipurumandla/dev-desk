@@ -7,6 +7,7 @@ class Settings(BaseSettings):
 
     chroma_path: Path = Path("./chroma_data")
     db_path: Path = Path("./devdesk.db")
+    repos_path: Path = Path("./repos")      # clones for git connectors
     embed_model: str = "all-mpnet-base-v2"
     chunk_size: int = 512
     chunk_overlap: int = 64

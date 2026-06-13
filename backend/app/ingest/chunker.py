@@ -44,3 +44,24 @@ def _join(tokens: list[str]) -> str:
         else:
             out += t if not out or out.endswith("\n") else f" {t}"
     return out
+
+
+def chunk_lines(text: str, source: str, max_lines: int = 60, overlap: int = 10) -> list[Chunk]:
+    # for code: whole lines, text kept exactly
+    lines = text.split("\n")
+    while lines and not lines[-1].strip():
+        lines.pop()
+    chunks: list[Chunk] = []
+    start = 0
+    while start < len(lines):
+        end = min(start + max_lines, len(lines))
+        body = "\n".join(lines[start:end])
+        if body.strip():
+            idx = len(chunks)
+            chunk_id = hashlib.sha256(f"{source}{idx}".encode()).hexdigest()
+            meta = {"start_line": str(start + 1), "end_line": str(end)}
+            chunks.append(Chunk(id=chunk_id, text=body, source=source, chunk_idx=idx, metadata=meta))
+        if end == len(lines):
+            break
+        start = end - overlap
+    return chunks

@@ -37,7 +37,8 @@ Every text pair passes WCAG AA in both themes.
 
 Text uses several colours on purpose, like editor syntax colours. Each colour means one
 thing everywhere: headings blue, bold orange, inline code green, list markers purple,
-citations and links cyan. Source types too: docs blue, logs orange, issues green, notes
+citations and links cyan. Source types too: docs blue, logs orange, issues green, code
+yellow, notes
 purple, the same in the filter, the sources pane and the answer.
 Code blocks have their own palette (`--code-*`), like the editor: keywords purple,
 functions blue, strings green, numbers orange, comments grey. Purple is only for code

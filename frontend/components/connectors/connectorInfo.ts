@@ -1,16 +1,18 @@
-import { Github, Terminal, type LucideIcon } from "lucide-react";
+import { GitBranch, Github, Terminal, type LucideIcon } from "lucide-react";
 import type { ConnectorConfig, ConnectorType } from "@/lib/api";
 
 // same colours as the source types: issues green, logs orange
 export const CONNECTOR_TYPES: Record<ConnectorType, { label: string; Icon: LucideIcon; tone: string }> = {
   github_issues: { label: "GitHub issues", Icon: Github, tone: "text-hl-green" },
   http_log: { label: "HTTP logs", Icon: Terminal, tone: "text-hl-orange" },
+  git_repo: { label: "Git repository", Icon: GitBranch, tone: "text-hl-yellow" },
 };
 
 export function connectorName(c: ConnectorConfig): string {
   try {
     const cfg = JSON.parse(c.config_json);
     if (c.connector_type === "github_issues") return `${cfg.owner}/${cfg.repo}`;
+    if (c.connector_type === "git_repo") return repoName(cfg.url ?? "") + (cfg.branch ? ` @ ${cfg.branch}` : "");
     return new URL(cfg.url ?? "").host;
   } catch {
     return c.connector_type;
@@ -20,6 +22,14 @@ export function connectorName(c: ConnectorConfig): string {
 // server times are utc without "Z", add it
 export function serverTime(iso: string): number {
   return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+}
+
+// same rule as the server
+export function repoName(url: string): string {
+  const remote = url.includes("://");
+  const path = remote ? new URL(url).pathname : url;
+  const parts = path.replace(/\.git$/, "").split("/").filter(Boolean);
+  return (remote ? parts.slice(-2) : parts.slice(-1)).join("/");
 }
 
 export function minutesLabel(min: number): string {

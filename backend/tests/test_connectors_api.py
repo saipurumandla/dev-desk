@@ -128,3 +128,26 @@ async def test_trigger_sync():
             resp = await client.post("/connectors/proj-1/conn-1/sync")
     assert resp.status_code == 202
     assert resp.json()["job_id"] == "job-123"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("cfg,status", [
+    ({"url": "https://github.com/acme/billing.git", "branch": "main"}, 201),
+    ({"url": "git@github.com:acme/billing.git"}, 422),
+    ({"url": "https://github.com/acme/billing.git", "branch": "--upload-pack=x"}, 422),
+])
+async def test_create_git_connector_checks_url_and_keeps_code(cfg, status):
+    create = AsyncMock(return_value=_mock_connector())
+    with (
+        patch("app.api.connectors.get_project", new=AsyncMock(return_value=_mock_project())),
+        patch("app.api.connectors.create_connector", new=create),
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.post("/connectors/proj-1", json={
+                "connector_type": "git_repo", "config_json": json.dumps(cfg),
+                "poll_interval": 15, "retention_days": 60,
+            })
+    assert resp.status_code == status
+    if status == 201:
+        # code is never archived, so no retention is stored
+        assert create.call_args.args[4] is None

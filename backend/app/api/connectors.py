@@ -1,5 +1,7 @@
 import asyncio
 import json
+import re
+import shutil
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -12,11 +14,14 @@ from app.connectors.models import (
     update_connector,
     delete_connector,
 )
+from app.config import settings
+from app.connectors.git_repo import check_url
 from app.connectors.progress import final_event, get_progress_queue
 from app.connectors.runner import run_connector
 from app.store.project_store import get_project
 
 router = APIRouter(prefix="/connectors")
+_BRANCH = re.compile(r"^(?!-)[A-Za-z0-9._/-]{1,200}$")
 
 
 class ConnectorCreateRequest(BaseModel):
@@ -70,6 +75,14 @@ def _validate_create(req: ConnectorCreateRequest) -> None:
         method = cfg.get("method", "GET")
         if method not in ("GET", "POST"):
             raise HTTPException(status_code=422, detail="method must be GET or POST")
+    if req.connector_type == ConnectorType.git_repo:
+        try:
+            check_url(cfg.get("url", ""))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        branch = cfg.get("branch") or ""
+        if branch and not _BRANCH.match(branch):
+            raise HTTPException(status_code=422, detail="branch has characters git does not allow")
 
 
 @router.get("/{project_id}")
@@ -84,9 +97,10 @@ async def create_project_connector(
 ) -> ConnectorConfig:
     await _require_project(project_id)
     _validate_create(req)
+    keep = None if req.connector_type == ConnectorType.git_repo else req.retention_days
     return await create_connector(
         project_id, req.connector_type, req.config_json,
-        req.poll_interval, req.retention_days,
+        req.poll_interval, keep,
     )
 
 
@@ -115,6 +129,7 @@ async def remove_connector(project_id: str, connector_id: str) -> None:
     if config.project_id != project_id:
         raise HTTPException(status_code=404, detail="connector not found")
     await delete_connector(connector_id)
+    shutil.rmtree(settings.repos_path / connector_id, ignore_errors=True)
 
 
 @router.post("/{project_id}/{connector_id}/sync", status_code=202)

@@ -12,12 +12,13 @@ from app.connectors.models import (
 )
 from app.connectors.github import fetch_issues
 from app.connectors.http_log import fetch_log_entries, entry_to_text
+from app.connectors.git_repo import fetch_repo
 from app.connectors.progress import close_queue, open_queue
 from app.ingest.cleaner import clean_text
-from app.ingest.chunker import chunk_text
+from app.ingest.chunker import chunk_lines, chunk_text
 from app.ingest.hash_tracker import is_changed, record_hash
 from app.embed.embedder import embed_texts
-from app.store.vector_store import upsert_chunks
+from app.store.vector_store import delete_source, upsert_chunks
 from app.store.project_store import get_project
 from app.jobs.store import create_job, update_job, JobStatus
 from app.config import settings
@@ -62,8 +63,13 @@ async def _execute_run(
 
         cfg = json.loads(config.config_json)
 
+        head = None
         if config.connector_type == ConnectorType.github_issues:
             items = await _fetch_github(config, cfg)
+        elif config.connector_type == ConnectorType.git_repo:
+            items, removed, head = await fetch_repo(settings.repos_path / config.id, cfg)
+            for key in removed:
+                delete_source(collection_name, key)
         else:
             items = await _fetch_http_log(config, cfg)
 
@@ -76,13 +82,18 @@ async def _execute_run(
                 total_dup += 1
                 continue
 
-            cleaned = clean_text(text)
-            chunks = chunk_text(
-                cleaned,
-                source=hash_key,
-                chunk_size=settings.chunk_size,
-                overlap=settings.chunk_overlap,
-            )
+            extra_meta = dict(extra_meta)
+            source_type = extra_meta.pop("source_type", None)
+            if source_type == "code":
+                # code keeps its exact text and indentation
+                chunks = chunk_lines(text.replace("\r\n", "\n"), source=hash_key)
+            else:
+                chunks = chunk_text(clean_text(text), source=hash_key,
+                                    chunk_size=settings.chunk_size, overlap=settings.chunk_overlap)
+            if source_type:
+                chunks = [replace(c, source_type=source_type) for c in chunks]
+            # an edited item can be shorter, drop its old parts first
+            delete_source(collection_name, hash_key)
             connector_meta = {
                 "connector_id": config.id,
                 "indexed_at": indexed_at,
@@ -102,6 +113,12 @@ async def _execute_run(
                     "duplicate": total_dup,
                 },
             })
+
+        if head:
+            # only after every file is in, so a failed run is retried
+            cfg["last_sha"] = head
+            from app.connectors.models import update_connector
+            await update_connector(config.id, config_json=json.dumps(cfg))
 
         elapsed_ms = int((time.monotonic() - start) * 1000)
         await finish_run(run_id, total_fetched, total_new, total_dup)
