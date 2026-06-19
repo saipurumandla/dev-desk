@@ -15,7 +15,8 @@ from app.connectors.http_log import fetch_log_entries, entry_to_text
 from app.connectors.git_repo import fetch_repo
 from app.connectors.progress import close_queue, open_queue
 from app.ingest.cleaner import clean_text
-from app.ingest.chunker import chunk_lines, chunk_text
+from app.ingest.chunker import chunk_text
+from app.ingest.code_chunker import chunk_code
 from app.ingest.hash_tracker import is_changed, record_hash
 from app.embed.embedder import embed_texts
 from app.store.vector_store import delete_source, upsert_chunks
@@ -86,7 +87,8 @@ async def _execute_run(
             source_type = extra_meta.pop("source_type", None)
             if source_type == "code":
                 # code keeps its exact text and indentation
-                chunks = chunk_lines(text.replace("\r\n", "\n"), source=hash_key)
+                path = extra_meta.get("path", hash_key)
+                chunks = chunk_code(text.replace("\r\n", "\n"), source=hash_key, path=path)
             else:
                 chunks = chunk_text(clean_text(text), source=hash_key,
                                     chunk_size=settings.chunk_size, overlap=settings.chunk_overlap)
