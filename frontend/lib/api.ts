@@ -18,6 +18,13 @@ export interface Chunk {
   score: number;
   page: number | null;
   source_type: string;
+  // code only
+  path?: string | null;
+  symbol?: string | null;
+  start_line?: number | null;
+  end_line?: number | null;
+  commit?: string | null;
+  language?: string | null;
 }
 
 export async function fetchProjects(): Promise<Project[]> {

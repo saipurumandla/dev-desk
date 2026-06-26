@@ -3,7 +3,7 @@ import time
 from fastapi import APIRouter, HTTPException
 from starlette.concurrency import iterate_in_threadpool
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from app.retrieve.retriever import retrieve
 from app.retrieve.cache import cache_key, get_cached, set_cached
 from app.models.chunk import Chunk
@@ -55,6 +55,22 @@ class ChunkResponse(BaseModel):
     chunk_idx: int
     score: float
     source_type: str = "document"
+    # code only
+    path: str | None = None
+    symbol: str | None = None
+    start_line: int | None = None
+    end_line: int | None = None
+    commit: str | None = None
+    language: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def code_fields(cls, v):
+        if isinstance(v, Chunk):
+            meta = v.metadata or {}
+            return {"id": v.id, "text": v.text, "source": v.source, "chunk_idx": v.chunk_idx,
+                    "score": v.score, "source_type": v.source_type, **meta}
+        return v
 
 
 @router.post("/retrieve", response_model=list[ChunkResponse])

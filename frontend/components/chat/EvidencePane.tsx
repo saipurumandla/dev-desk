@@ -46,8 +46,9 @@ export function EvidencePane({ sources, selected, onSelect }: Props) {
                     <span className="block truncate font-mono text-[13px]">{c.source}</span>
                     <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                       <span className={cn("flex items-center gap-1", t.tone)}><t.Icon size={12} strokeWidth={1.75} /> {t.label}</span>
+                      {c.symbol && <span className="truncate font-mono text-hl-blue">{c.symbol}</span>}
                       {c.page != null && <> · page {c.page}</>}
-                      <> · part {c.chunk_idx + 1}</>
+                      {c.start_line != null ? <> · lines {c.start_line}–{c.end_line}</> : <> · part {c.chunk_idx + 1}</>}
                     </span>
                   </span>
                   <span className="mt-px text-xs tabular-nums text-muted" title="How close this part is to the question">

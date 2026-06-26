@@ -61,6 +61,16 @@ describe("EvidencePane", () => {
   });
 });
 
+describe("EvidencePane code", () => {
+  it("shows the symbol and line range for code", () => {
+    const code = chunk(1, { source: "billing/app/worker.py", source_type: "code", symbol: "process", start_line: 9, end_line: 16 });
+    render(<EvidencePane sources={[code, chunk(2)]} selected={null} onSelect={() => {}} />);
+    expect(screen.getByText("process")).toBeTruthy();
+    expect(screen.getByText(/lines 9–16/)).toBeTruthy();
+    expect(screen.getByText(/part 1/)).toBeTruthy();
+  });
+});
+
 describe("SourceTypeFilter", () => {
   it("is a radio group that reports the picked type", async () => {
     const onChange = vi.fn();

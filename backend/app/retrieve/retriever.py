@@ -6,6 +6,8 @@ from app.embed.embedder import embed_query
 from app.store.vector_store import query_collection
 
 logger = logging.getLogger(__name__)
+# chroma metadata a caller can use; the rest is bookkeeping
+CODE_FIELDS = ("path", "symbol", "kind", "start_line", "end_line", "commit", "language", "repo")
 
 
 def retrieve(
@@ -37,6 +39,7 @@ def retrieve(
                 chunk_idx=item["chunk_idx"],
                 score=score,
                 source_type=item.get("source_type", "document"),
+                metadata={k: str(v) for k, v in item.get("metadata", {}).items() if k in CODE_FIELDS},
             )
         )
     logger.debug("retrieved %d chunks query_len=%d source_type=%s", len(chunks), len(query), source_type)

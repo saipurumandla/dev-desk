@@ -100,6 +100,7 @@ def _parse_results(results: dict) -> list[dict]:
             "source": metas[i].get("source", ""),
             "chunk_idx": int(metas[i].get("chunk_idx", 0)),
             "source_type": metas[i].get("source_type", "document"),
+            "metadata": metas[i],
             "distance": distances[i],
         }
         for i in range(len(docs))
