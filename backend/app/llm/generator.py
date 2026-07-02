@@ -15,18 +15,27 @@ def _active_model() -> str:
     return settings.openai_model
 
 
+def _label(n: int, c: Chunk) -> str:
+    meta = c.metadata or {}
+    if c.source_type != "code" or "start_line" not in meta:
+        return f"[{n}] (source: {c.source})\n{c.text}"
+    first = int(meta["start_line"])
+    # numbered lines, so the model can point at one
+    body = "\n".join(f"{first + i} | {line}" for i, line in enumerate(c.text.split("\n")))
+    what = f", {meta['kind']} {meta['symbol']}" if meta.get("symbol") else ""
+    return f"[{n}] (code: {meta.get('path', c.source)}:{first}-{meta.get('end_line', first)}{what})\n{body}"
+
+
 def _build_messages(query: str, chunks: list[Chunk]) -> list[dict]:
-    context = "\n\n".join(
-        f"[{i+1}] (source: {c.source})\n{c.text}"
-        for i, c in enumerate(chunks[:_MAX_CONTEXT_CHUNKS])
-    )
+    context = "\n\n".join(_label(i + 1, c) for i, c in enumerate(chunks[:_MAX_CONTEXT_CHUNKS]))
     return [
         {
             "role": "system",
             "content": (
                 "You are a developer knowledge assistant. Answer using only the "
-                "provided context. Cite sources as [N] inline. If the context "
-                "doesn't answer the question, say so."
+                "provided context. Cite sources as [N] inline. When you point at "
+                "code, also write its place as `path:line` in backticks, using the "
+                "line numbers shown. If the context doesn't answer the question, say so."
             ),
         },
         {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {query}"},

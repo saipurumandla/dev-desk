@@ -3,15 +3,17 @@
 import { useEffect, useRef } from "react";
 import type { Chunk } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { CodeView } from "./CodeView";
 import { sourceType } from "./sourceTypes";
 
 interface Props {
+  projectId?: string;
   sources: Chunk[];
   selected: number | null;
   onSelect: (index: number | null) => void;
 }
 
-export function EvidencePane({ sources, selected, onSelect }: Props) {
+export function EvidencePane({ projectId, sources, selected, onSelect }: Props) {
   const refs = useRef<(HTMLLIElement | null)[]>([]);
 
   useEffect(() => {
@@ -55,7 +57,9 @@ export function EvidencePane({ sources, selected, onSelect }: Props) {
                     {Math.max(0, c.score).toFixed(2)}
                   </span>
                 </button>
-                {open && (
+                {open && c.source_type === "code" && projectId ? (
+                  <CodeView projectId={projectId} chunk={c} />
+                ) : open && (
                   <div className={cn("max-h-80 overflow-y-auto whitespace-pre-wrap px-4 pb-3 pl-11 [overflow-wrap:anywhere]", mono ? "font-mono text-xs leading-[18px]" : "text-[13px] leading-5")}>
                     {c.text}
                   </div>

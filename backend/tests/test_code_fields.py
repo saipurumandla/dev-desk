@@ -21,7 +21,8 @@ def test_retriever_keeps_code_fields_only():
          patch("app.retrieve.retriever.embed_query", return_value=[0.1]):
         code, doc = retrieve("where are jobs failed", "col")
     assert code.metadata == {"path": "app/worker.py", "symbol": "process", "kind": "function", "start_line": "9",
-                             "end_line": "16", "commit": "c48bb37", "language": "python"}
+                             "end_line": "16", "commit": "c48bb37", "language": "python",
+                             "connector_id": "g1"}
     assert doc.metadata == {}
 
 

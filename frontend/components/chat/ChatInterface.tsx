@@ -69,6 +69,7 @@ export function ChatInterface({ projectId }: { projectId: string }) {
       status={shown ? `${shown.sources.length} sources · ${shown.state === "done" ? "answered" : shown.state}` : "Chat"}
       evidence={
         <EvidencePane
+          projectId={projectId}
           sources={shown?.sources ?? []}
           selected={shown && focus?.turn === shown.id ? focus.source : null}
           onSelect={(n) => shown && setFocus({ turn: shown.id, source: n })}

@@ -17,6 +17,21 @@ export function linkCitations(text: string, count: number): string {
   return text.replace(/\[(\d{1,2})\](?!\()/g, (all, n) => (Number(n) >= 1 && Number(n) <= count ? `[${n}](#cite-${n})` : all));
 }
 
+// `app/worker.py:12` opens the code source with that line
+export function findCodeSource(text: string, sources: Chunk[]): number {
+  const m = /^([\w.\/-]+\.\w+)(?::(\d+)(?:-\d+)?)?$/.exec(text.trim());
+  if (!m) return 0;
+  const [, path, line] = m;
+  let pathOnly = 0;
+  for (const [i, c] of sources.entries()) {
+    if (c.source_type !== "code" || !(c.path === path || c.source.endsWith(`/${path}`))) continue;
+    if (!line) return i + 1;
+    if (c.start_line != null && c.end_line != null && +line >= c.start_line && +line <= c.end_line) return i + 1;
+    pathOnly ||= i + 1;
+  }
+  return pathOnly;
+}
+
 const CiteContext = createContext<Pick<Props, "sources" | "onCite">>({ sources: [], onCite: () => {} });
 
 // built once, else citation buttons remount mid click
@@ -39,10 +54,20 @@ const components: Components = {
     }
     return <a href={href} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-2">{children}</a>;
   },
-  code({ className, children }) {
+  code: function Code({ className, children }) {
+    const { sources, onCite } = useContext(CiteContext);
     const lang = /language-(\w+)/.exec(className ?? "")?.[1];
     const body = String(children);
     if (lang || body.includes("\n")) return <CodeBlock code={body} language={lang} />;
+    const n = findCodeSource(body, sources);
+    if (n) {
+      return (
+        <button type="button" onClick={() => onCite(n)} title={`Open source ${n}`}
+          className="rounded-sm bg-panel px-1 py-px font-mono text-[13px] text-hl-yellow underline decoration-dotted underline-offset-2 hover:decoration-solid">
+          {children}
+        </button>
+      );
+    }
     return <code className="rounded-sm bg-panel px-1 py-px font-mono text-[13px] text-hl-green">{children}</code>;
   },
   pre: ({ children }) => <>{children}</>,

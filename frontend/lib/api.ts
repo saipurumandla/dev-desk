@@ -25,6 +25,7 @@ export interface Chunk {
   end_line?: number | null;
   commit?: string | null;
   language?: string | null;
+  connector_id?: string | null;
 }
 
 export async function fetchProjects(): Promise<Project[]> {
@@ -271,5 +272,22 @@ export async function fetchAnalytics(projectId: string): Promise<Analytics> {
 export async function fetchHistory(projectId: string, limit = 50): Promise<HistoryEntry[]> {
   const res = await fetch(`${BASE}/history/${projectId}?limit=${limit}`);
   if (!res.ok) throw new Error("failed to load history");
+  return res.json();
+}
+
+// code
+
+export interface CodeLines {
+  path: string;
+  first_line: number;
+  lines: string[];
+  start_line: number;
+  end_line: number;
+}
+
+export async function fetchCodeLines(projectId: string, c: Chunk, context = 8): Promise<CodeLines> {
+  const q = new URLSearchParams({ path: c.path ?? "", start: String(c.start_line), end: String(c.end_line), context: String(context) });
+  const res = await fetch(`${BASE}/code/${projectId}/${c.connector_id}?${q}`);
+  if (!res.ok) throw new Error("could not load the file");
   return res.json();
 }

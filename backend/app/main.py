@@ -21,6 +21,7 @@ from app.ingest.hash_tracker import init_hash_db
 from app.history.store import init_history_db
 from app.analytics.routes import router as analytics_router
 from app.history.routes import router as history_router
+from app.api.code import router as code_router
 from app.api.health import router as health_router
 from app.api.connectors import router as connectors_router
 from app.api.archive import router as archive_router
@@ -68,6 +69,7 @@ app.include_router(projects_router)
 app.include_router(ingest_router)
 app.include_router(analytics_router)
 app.include_router(history_router)
+app.include_router(code_router)
 app.include_router(health_router)
 app.include_router(connectors_router)
 app.include_router(archive_router)

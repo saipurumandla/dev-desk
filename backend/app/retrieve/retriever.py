@@ -7,7 +7,7 @@ from app.store.vector_store import query_collection
 
 logger = logging.getLogger(__name__)
 # chroma metadata a caller can use; the rest is bookkeeping
-CODE_FIELDS = ("path", "symbol", "kind", "start_line", "end_line", "commit", "language", "repo")
+CODE_FIELDS = ("path", "symbol", "kind", "start_line", "end_line", "commit", "language", "repo", "connector_id")
 
 
 def retrieve(

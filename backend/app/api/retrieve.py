@@ -62,6 +62,7 @@ class ChunkResponse(BaseModel):
     end_line: int | None = None
     commit: str | None = None
     language: str | None = None
+    connector_id: str | None = None
 
     @model_validator(mode="before")
     @classmethod
