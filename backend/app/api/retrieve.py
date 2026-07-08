@@ -58,6 +58,7 @@ class ChunkResponse(BaseModel):
     # code only
     path: str | None = None
     symbol: str | None = None
+    kind: str | None = None
     start_line: int | None = None
     end_line: int | None = None
     commit: str | None = None

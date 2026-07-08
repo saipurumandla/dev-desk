@@ -1,5 +1,6 @@
 import asyncio
 import os
+import re
 import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
@@ -75,7 +76,7 @@ def read_source(dest: Path, path: str) -> str | None:
     return data.decode("utf-8", errors="replace")
 
 
-async def fetch_repo(dest: Path, cfg: dict) -> tuple[list[tuple[str, str, dict]], list[str], str]:
+async def fetch_repo(dest: Path, cfg: dict) -> tuple[list[tuple[str, str, dict]], list[str], str, list[dict]]:
     url = check_url(cfg.get("url", ""))
     name = repo_name(url)
     head = await asyncio.to_thread(checkout, url, cfg.get("branch") or None, dest)
@@ -89,4 +90,40 @@ async def fetch_repo(dest: Path, cfg: dict) -> tuple[list[tuple[str, str, dict]]
         meta = {"path": path, "repo": name, "commit": head, "language": lang,
                 "source_type": "document" if lang in DOC_LANGUAGES else "code"}
         items.append((f"{name}/{path}", text, meta))
-    return items, [f"{name}/{p}" for p in removed], head
+    new_commits = await asyncio.to_thread(commits, dest, cfg.get("last_sha"), head)
+    items += [commit_item(name, c) for c in new_commits]
+    return items, [f"{name}/{p}" for p in removed], head, new_commits
+
+
+_FIXES = re.compile(r"\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\s*:?\s+#(\d+)", re.I)
+_MENTION = re.compile(r"(?<![\w/])#(\d+)\b")
+
+
+def issue_refs(message: str) -> list[tuple[int, str]]:
+    fixed = {int(n) for n in _FIXES.findall(message)}
+    seen = {int(n) for n in _MENTION.findall(message)}
+    return [(n, "fixes") for n in sorted(fixed)] + [(n, "mentions") for n in sorted(seen - fixed)]
+
+
+def commits(dest: Path, old: str | None, new: str, limit: int = 500) -> list[dict]:
+    span = [f"{old}..{new}"] if old else [new, f"--max-count={limit}"]
+    try:
+        out = _git(["log", "--no-merges", "--name-only", "--format=%x1e%H%x1f%an%x1f%aI%x1f%B%x1f", *span], cwd=dest)
+    except RuntimeError:
+        out = _git(["log", "--no-merges", "--name-only", "--format=%x1e%H%x1f%an%x1f%aI%x1f%B%x1f",
+                    new, f"--max-count={limit}"], cwd=dest)
+    found = []
+    for record in out.split("\x1e")[1:]:
+        sha, author, date, message, files = record.split("\x1f", 4)
+        found.append({"sha": sha, "author": author, "date": date, "message": message.strip(),
+                      "files": [f for f in files.split("\n") if f.strip()]})
+    return found
+
+
+def commit_item(name: str, c: dict) -> tuple[str, str, dict]:
+    files = "\n".join(c["files"][:200])
+    text = f"commit {c['sha'][:12]} by {c['author']} on {c['date'][:10]}\n\n{c['message']}\n\nchanged files:\n{files}"
+    refs = issue_refs(c["message"])
+    meta = {"source_type": "code", "kind": "commit", "repo": name, "commit": c["sha"],
+            "author": c["author"], "committed_at": c["date"], "issues": ",".join(str(n) for n, _ in refs)}
+    return f"{name}@{c['sha'][:12]}", text, meta

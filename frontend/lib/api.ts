@@ -21,6 +21,7 @@ export interface Chunk {
   // code only
   path?: string | null;
   symbol?: string | null;
+  kind?: string | null;
   start_line?: number | null;
   end_line?: number | null;
   commit?: string | null;

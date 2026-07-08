@@ -49,6 +49,7 @@ export function EvidencePane({ projectId, sources, selected, onSelect }: Props) 
                     <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                       <span className={cn("flex items-center gap-1", t.tone)}><t.Icon size={12} strokeWidth={1.75} /> {t.label}</span>
                       {c.symbol && <span className="truncate font-mono text-hl-blue">{c.symbol}</span>}
+                      {c.kind === "commit" && c.commit && <span className="font-mono text-hl-blue">commit {c.commit.slice(0, 7)}</span>}
                       {c.page != null && <> · page {c.page}</>}
                       {c.start_line != null ? <> · lines {c.start_line}–{c.end_line}</> : <> · part {c.chunk_idx + 1}</>}
                     </span>

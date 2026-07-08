@@ -12,7 +12,8 @@ from app.connectors.models import (
 )
 from app.connectors.github import fetch_issues
 from app.connectors.http_log import fetch_log_entries, entry_to_text
-from app.connectors.git_repo import fetch_repo
+from app.connectors.git_repo import fetch_repo, repo_name
+from app.connectors.commit_links import record_commit_links
 from app.connectors.progress import close_queue, open_queue
 from app.ingest.cleaner import clean_text
 from app.ingest.chunker import chunk_text
@@ -68,9 +69,10 @@ async def _execute_run(
         if config.connector_type == ConnectorType.github_issues:
             items = await _fetch_github(config, cfg)
         elif config.connector_type == ConnectorType.git_repo:
-            items, removed, head = await fetch_repo(settings.repos_path / config.id, cfg)
+            items, removed, head, new_commits = await fetch_repo(settings.repos_path / config.id, cfg)
             for key in removed:
                 delete_source(collection_name, key)
+            await record_commit_links(config.project_id, config.id, repo_name(cfg["url"]), new_commits)
         else:
             items = await _fetch_http_log(config, cfg)
 
@@ -85,7 +87,7 @@ async def _execute_run(
 
             extra_meta = dict(extra_meta)
             source_type = extra_meta.pop("source_type", None)
-            if source_type == "code":
+            if source_type == "code" and "path" in extra_meta:
                 # code keeps its exact text and indentation
                 path = extra_meta.get("path", hash_key)
                 chunks = chunk_code(text.replace("\r\n", "\n"), source=hash_key, path=path)

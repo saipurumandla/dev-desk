@@ -69,6 +69,12 @@ describe("EvidencePane code", () => {
     expect(screen.getByText(/lines 9–16/)).toBeTruthy();
     expect(screen.getByText(/part 1/)).toBeTruthy();
   });
+
+  it("names commits by short sha", () => {
+    const commit = chunk(1, { source: "billing@c48bb376aa11", source_type: "code", kind: "commit", commit: "c48bb376aa11ff" });
+    render(<EvidencePane sources={[commit]} selected={null} onSelect={() => {}} />);
+    expect(screen.getByText("commit c48bb37")).toBeTruthy();
+  });
 });
 
 describe("SourceTypeFilter", () => {
