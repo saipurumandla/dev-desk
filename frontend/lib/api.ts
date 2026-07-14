@@ -292,3 +292,26 @@ export async function fetchCodeLines(projectId: string, c: Chunk, context = 8): 
   if (!res.ok) throw new Error("could not load the file");
   return res.json();
 }
+
+export interface TouchedFile {
+  path: string;
+  language: string | null;
+  connector_id: string;
+  symbols: { symbol: string; kind: string; start_line: number; end_line: number }[];
+}
+
+export interface LinkedCommit {
+  sha: string;
+  kind: "fixes" | "mentions";
+  subject: string;
+  author: string;
+  committed_at: string;
+  repo: string;
+  files: TouchedFile[];
+}
+
+export async function fetchRelated(projectId: string, issue: number): Promise<LinkedCommit[]> {
+  const res = await fetch(`${BASE}/related/${projectId}/issues/${issue}`);
+  if (!res.ok) throw new Error("could not load related changes");
+  return res.json();
+}

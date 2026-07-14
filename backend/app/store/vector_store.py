@@ -51,6 +51,13 @@ def delete_source(collection_name: str, source: str) -> None:
     col.delete(where={"source": {"$eq": source}})
 
 
+def source_metadata(collection_name: str, sources: list[str]) -> list[dict]:
+    if not sources:
+        return []
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
+    return col.get(where={"source": {"$in": sources}}, include=["metadatas"]).get("metadatas") or []
+
+
 def get_chunks_by_connector(
     collection_name: str,
     connector_id: str,

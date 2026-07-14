@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { Chunk } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { CodeView } from "./CodeView";
+import { RelatedChanges } from "./RelatedChanges";
 import { sourceType } from "./sourceTypes";
 
 interface Props {
@@ -65,6 +66,7 @@ export function EvidencePane({ projectId, sources, selected, onSelect }: Props) 
                     {c.text}
                   </div>
                 )}
+                {open && c.source_type === "ticket" && projectId && <RelatedChanges projectId={projectId} issueText={c.text} />}
               </li>
             );
           })}
