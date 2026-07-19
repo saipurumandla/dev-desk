@@ -58,6 +58,21 @@ def source_metadata(collection_name: str, sources: list[str]) -> list[dict]:
     return col.get(where={"source": {"$in": sources}}, include=["metadatas"]).get("metadatas") or []
 
 
+def code_symbols(collection_name: str, limit: int = 20000) -> list[dict]:
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
+    got = col.get(where={"source_type": {"$eq": "code"}}, include=["metadatas"], limit=limit)
+    out = []
+    for m in got.get("metadatas") or []:
+        if m.get("symbol"):
+            out.append(m)
+        # "Worker.run:14-22;Worker.stop:24-30"
+        for d in filter(None, str(m.get("defs", "")).split(";")):
+            name, _, lines = d.rpartition(":")
+            start, _, end = lines.partition("-")
+            out.append({**m, "symbol": name, "kind": "method", "start_line": start, "end_line": end})
+    return out
+
+
 def get_chunks_by_connector(
     collection_name: str,
     connector_id: str,

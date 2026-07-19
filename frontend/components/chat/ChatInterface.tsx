@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { CornerDownLeft, LoaderCircle, TriangleAlert } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
-import { askQuestion, streamRetrieve, type Chunk } from "@/lib/api";
+import { askQuestion, streamRetrieve, type Chunk, type SymbolHit } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Answer } from "./Answer";
 import { EvidencePane } from "./EvidencePane";
 import { SourceTypeFilter } from "./SourceTypeFilter";
+import { SymbolPane } from "./SymbolPane";
+import { SymbolSearch } from "./SymbolSearch";
 import { sourceType, type SourceFilter } from "./sourceTypes";
 
 interface Turn {
@@ -24,7 +26,13 @@ export function ChatInterface({ projectId }: { projectId: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<SourceFilter>("all");
-  const [focus, setFocus] = useState<{ turn: string; source: number | null } | null>(null);
+  const [focus, setFocusState] = useState<{ turn: string; source: number | null } | null>(null);
+  const [picked, setPicked] = useState<SymbolHit | null>(null);
+  // opening a source leaves the symbol view
+  const setFocus = (f: { turn: string; source: number | null }) => {
+    setPicked(null);
+    setFocusState(f);
+  };
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const busy = turns.some((t) => t.state === "searching" || t.state === "writing");
@@ -65,16 +73,21 @@ export function ChatInterface({ projectId }: { projectId: string }) {
     <AppShell
       section="chat"
       projectId={projectId}
-      left={<SourceTypeFilter value={filter} onChange={setFilter} />}
+      left={
+        <>
+          <SourceTypeFilter value={filter} onChange={setFilter} />
+          <SymbolSearch projectId={projectId} onPick={setPicked} />
+        </>
+      }
       status={shown ? `${shown.sources.length} sources · ${shown.state === "done" ? "answered" : shown.state}` : "Chat"}
-      evidence={
+      evidence={picked ? <SymbolPane projectId={projectId} hit={picked} onBack={() => setPicked(null)} /> : (
         <EvidencePane
           projectId={projectId}
           sources={shown?.sources ?? []}
           selected={shown && focus?.turn === shown.id ? focus.source : null}
           onSelect={(n) => shown && setFocus({ turn: shown.id, source: n })}
         />
-      }
+      )}
     >
       <div className="flex h-full flex-col">
         <div className="flex-1 overflow-y-auto px-8 py-6">
@@ -82,7 +95,7 @@ export function ChatInterface({ projectId }: { projectId: string }) {
             <div className="max-w-[72ch] pt-10">
               <h1 className="text-xl font-semibold">Ask your project</h1>
               <p className="mt-1 text-sm text-muted">
-                Answers come from your uploaded docs, synced issues and logs, with a numbered source for each claim.
+                Answers come from your docs, issues, logs and code, with a numbered source for each claim.
               </p>
               <p className="mt-6 text-xs text-muted">For example</p>
               <ul className="mt-1 space-y-1 text-sm">

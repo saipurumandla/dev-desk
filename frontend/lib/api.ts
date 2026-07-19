@@ -315,3 +315,20 @@ export async function fetchRelated(projectId: string, issue: number): Promise<Li
   if (!res.ok) throw new Error("could not load related changes");
   return res.json();
 }
+
+export interface SymbolHit {
+  symbol: string;
+  kind: string;
+  path: string;
+  start_line: number;
+  end_line: number;
+  language: string | null;
+  connector_id: string | null;
+  match: "exact" | "prefix" | "contains" | "similar";
+}
+
+export async function searchSymbols(projectId: string, q: string): Promise<SymbolHit[]> {
+  const res = await fetch(`${BASE}/symbols/${projectId}?${new URLSearchParams({ q, limit: "20" })}`);
+  if (!res.ok) throw new Error("symbol search failed");
+  return res.json();
+}

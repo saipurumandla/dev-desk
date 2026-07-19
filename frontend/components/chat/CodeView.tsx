@@ -5,7 +5,7 @@ import { fetchCodeLines, type Chunk, type CodeLines } from "@/lib/api";
 import { Highlighter, prismLanguage, theme } from "./highlight";
 
 // chunk lines plus context, numbered like the file
-export function CodeView({ projectId, chunk }: { projectId: string; chunk: Chunk }) {
+export function CodeView({ projectId, chunk, tall = false }: { projectId: string; chunk: Chunk; tall?: boolean }) {
   const [file, setFile] = useState<CodeLines | null>(null);
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function CodeView({ projectId, chunk }: { projectId: string; chunk: Chunk
   const to = chunk.end_line ?? first;
 
   return (
-    <div className="max-h-96 overflow-auto bg-code text-xs" data-testid="code-view">
+    <div className={tall ? "bg-code text-xs" : "max-h-96 overflow-auto bg-code text-xs"} data-testid="code-view">
       {chunk.path && (
         <div className="sticky top-0 border-b border-line bg-code px-3 py-1 font-mono text-muted">
           {chunk.path}:{from}{to !== from ? `-${to}` : ""}

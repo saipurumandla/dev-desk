@@ -38,6 +38,7 @@ class Span:
     end: int
     symbol: str
     kind: str
+    defs: str = ""
 
 
 @cache
@@ -100,15 +101,17 @@ def _spans(parent: Node, prefix: str = "") -> list[Span]:
             j -= 1
         symbol = prefix + _name(inner)
         end = node.end_point[0]
+        body = next((c for c in inner.named_children if c.type in _BODIES), None) if kind == "class" else None
+        methods = _spans(body, symbol + ".") if body else []
         if kind == "class" and end - start + 1 > MAX_LINES:
-            body = next((c for c in inner.named_children if c.type in _BODIES), None)
-            methods = _spans(body, symbol + ".") if body else []
             if methods:
                 # class line, docstring and fields keep the class name
                 out.append(Span(start, methods[0].start - 1, symbol, "class"))
                 out.extend(methods)
                 continue
-        out.append(Span(start, end, symbol, kind))
+        # methods inside a small class, so symbol search finds them
+        defs = ";".join(f"{m.symbol}:{m.start + 1}-{m.end + 1}" for m in methods)
+        out.append(Span(start, end, symbol, kind, defs))
     return out
 
 
@@ -126,7 +129,7 @@ def chunk_code(text: str, source: str, path: str) -> list[Chunk]:
     pieces: list[Span] = []
     for s in spans:
         for a in range(s.start, s.end + 1, MAX_LINES):
-            pieces.append(Span(a, min(a + MAX_LINES - 1, s.end), s.symbol, s.kind))
+            pieces.append(Span(a, min(a + MAX_LINES - 1, s.end), s.symbol, s.kind, s.defs if a == s.start else ""))
     # lines outside any definition: imports, constants, main code
     covered = {r for s in spans for r in range(s.start, s.end + 1)}
     run: list[int] = []
@@ -145,6 +148,8 @@ def chunk_code(text: str, source: str, path: str) -> list[Chunk]:
         meta = {"start_line": str(p.start + 1), "end_line": str(p.end + 1), "kind": p.kind}
         if p.symbol:
             meta["symbol"] = p.symbol
+        if p.defs:
+            meta["defs"] = p.defs
         chunk_id = hashlib.sha256(f"{source}{idx}".encode()).hexdigest()
         chunks.append(Chunk(id=chunk_id, text=body, source=source, chunk_idx=idx, metadata=meta))
     return chunks
