@@ -2,7 +2,8 @@ import asyncio
 from dataclasses import replace
 import structlog
 from pathlib import Path
-from app.jobs.store import JobStatus, update_job, list_incomplete_jobs
+from app.jobs.store import JobStatus, list_incomplete_jobs, set_job_pages, update_job
+from app.ingest.pdf_parser import page_count, parse_pdf
 from app.ingest.upload_router import parse_upload
 from app.ingest.cleaner import clean_text
 from app.ingest.chunker import chunk_text
@@ -54,7 +55,10 @@ async def _process(job_id: str, project_id: str, file_path: Path, original_name:
             await update_job(job_id, JobStatus.completed, processed_files=0)
             return
 
-        source_type, raw = parse_upload(file_path, original_name)
+        if Path(original_name).suffix.lower() == ".pdf":
+            source_type, raw = "document", await _read_pdf(job_id, file_path)
+        else:
+            source_type, raw = parse_upload(file_path, original_name)
         chunks = chunk_text(
             clean_text(raw),
             source=original_name,
@@ -74,3 +78,16 @@ async def _process(job_id: str, project_id: str, file_path: Path, original_name:
     finally:
         if file_path.exists():
             file_path.unlink(missing_ok=True)
+
+
+async def _read_pdf(job_id: str, path: Path) -> str:
+    total = await asyncio.to_thread(page_count, path)
+    await set_job_pages(job_id, 0, total)
+
+    async def progress(done: int) -> None:
+        await set_job_pages(job_id, done, total)
+
+    parsed = await parse_pdf(path, progress)
+    await set_job_pages(job_id, total, total, parsed.note)
+    log.info("pdf read", job_id=job_id, pages=total, engine=parsed.engine)
+    return "\n\n".join(parsed.pages)

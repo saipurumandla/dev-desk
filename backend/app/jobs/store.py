@@ -35,11 +35,31 @@ class IngestionJob(BaseModel):
     error: str | None = None
     started_at: str | None = None
     completed_at: str | None = None
+    pages_total: int = 0
+    pages_done: int = 0
+    note: str | None = None
+
+
+_NEW_COLUMNS = ("pages_total INTEGER NOT NULL DEFAULT 0", "pages_done INTEGER NOT NULL DEFAULT 0", "note TEXT")
 
 
 async def init_jobs_db() -> None:
     async with aiosqlite.connect(settings.db_path) as db:
         await db.execute(_DDL)
+        for column in _NEW_COLUMNS:
+            try:
+                await db.execute(f"ALTER TABLE ingestion_jobs ADD COLUMN {column}")
+            except aiosqlite.OperationalError:
+                pass  # already there
+        await db.commit()
+
+
+async def set_job_pages(job_id: str, done: int, total: int, note: str | None = None) -> None:
+    async with aiosqlite.connect(settings.db_path) as db:
+        await db.execute(
+            "UPDATE ingestion_jobs SET pages_done=?, pages_total=?, note=COALESCE(?, note) WHERE id=?",
+            (done, total, note, job_id),
+        )
         await db.commit()
 
 

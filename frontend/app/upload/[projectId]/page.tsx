@@ -56,7 +56,9 @@ export default function UploadPage({ params }: { params: Promise<{ projectId: st
                       <span className="flex items-center gap-1.5">
                         <s.Icon size={12} strokeWidth={1.75} className={j.status === "running" ? "motion-safe:animate-spin" : undefined} />
                         {j.status === "failed" && j.error ? `${s.label}: ${j.error}` : s.label}
+                        {j.status === "running" && j.pages && <span className="font-mono">page {j.pages.done} of {j.pages.total}</span>}
                       </span>
+                      {j.note && <span className="mt-0.5 block text-sev-mid">{j.note}</span>}
                     </td>
                   </tr>
                 );

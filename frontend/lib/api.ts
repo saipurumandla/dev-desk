@@ -62,6 +62,9 @@ export interface IngestionJob {
   error: string | null;
   started_at: string | null;
   completed_at: string | null;
+  pages_total?: number;
+  pages_done?: number;
+  note?: string | null;
 }
 
 export async function uploadFile(projectId: string, file: File): Promise<string> {

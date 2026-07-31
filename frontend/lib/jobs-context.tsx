@@ -18,6 +18,8 @@ export interface TrackedJob {
   status: DisplayStatus;
   progress: number;
   error: string | null;
+  pages?: { done: number; total: number };
+  note?: string | null;
   projectId: string;
   /** set once the user has dismissed the completed/failed notification */
   dismissed: boolean;
@@ -56,7 +58,8 @@ export function JobsProvider({ children }: { children: React.ReactNode }) {
         const job: IngestionJob = await fetchJob(jobId);
         const progress =
           job.total_files > 0 ? job.processed_files / job.total_files : 0;
-        update(jobId, { status: job.status, progress, error: job.error ?? null });
+        const pages = job.pages_total ? { done: job.pages_done ?? 0, total: job.pages_total } : undefined;
+        update(jobId, { status: job.status, progress: pages ? pages.done / pages.total : progress, error: job.error ?? null, pages, note: job.note });
         if (TERMINAL.includes(job.status)) {
           stopPoll(jobId);
         }

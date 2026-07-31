@@ -30,5 +30,14 @@ class Settings(BaseSettings):
     ollama_model: str = "qwen3.6:27b"
     ollama_think: bool = False             # thinking is ~5x slower, rarely worth it
 
+    # pdf: "auto" uses OCR when ocr_python is set, else pypdf
+    pdf_parser: str = "auto"               # "auto" | "paddleocr" | "pypdf"
+    ocr_python: str = ""                   # python of a venv with paddleocr installed
+    ocr_device: str = "gpu"                # e.g. "gpu:1" to keep GPU 0 for the LLM
+    ocr_pipeline: str = "v1.6"
+    ocr_server_url: str = ""               # vllm server with the OCR model, faster
+    ocr_start_timeout: int = 600           # first start downloads the models
+    ocr_page_timeout: int = 300
+
 
 settings = Settings()
