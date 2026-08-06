@@ -18,7 +18,9 @@ def _active_model() -> str:
 def _label(n: int, c: Chunk) -> str:
     meta = c.metadata or {}
     if c.source_type != "code" or "start_line" not in meta:
-        return f"[{n}] (source: {c.source})\n{c.text}"
+        where = f", page {c.page}" if c.page else ""
+        where += f", section {meta['section']}" if meta.get("section") else ""
+        return f"[{n}] (source: {c.source}{where})\n{c.text}"
     first = int(meta["start_line"])
     # numbered lines, so the model can point at one
     body = "\n".join(f"{first + i} | {line}" for i, line in enumerate(c.text.split("\n")))

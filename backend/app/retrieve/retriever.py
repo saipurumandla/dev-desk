@@ -7,7 +7,8 @@ from app.store.vector_store import query_collection
 
 logger = logging.getLogger(__name__)
 # chroma metadata a caller can use; the rest is bookkeeping
-CODE_FIELDS = ("path", "symbol", "kind", "start_line", "end_line", "commit", "language", "repo", "connector_id")
+CODE_FIELDS = ("path", "symbol", "kind", "start_line", "end_line", "commit", "language", "repo", "connector_id",
+               "section", "page_end")
 
 
 def retrieve(
@@ -40,6 +41,7 @@ def retrieve(
                 score=score,
                 source_type=item.get("source_type", "document"),
                 metadata={k: str(v) for k, v in item.get("metadata", {}).items() if k in CODE_FIELDS},
+                page=int(item["metadata"]["page"]) if "page" in item.get("metadata", {}) else None,
             )
         )
     logger.debug("retrieved %d chunks query_len=%d source_type=%s", len(chunks), len(query), source_type)

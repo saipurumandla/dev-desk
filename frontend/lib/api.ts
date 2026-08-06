@@ -27,6 +27,9 @@ export interface Chunk {
   commit?: string | null;
   language?: string | null;
   connector_id?: string | null;
+  // documents
+  page_end?: number | null;
+  section?: string | null;
 }
 
 export async function fetchProjects(): Promise<Project[]> {

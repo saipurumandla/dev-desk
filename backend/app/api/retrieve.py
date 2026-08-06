@@ -64,6 +64,10 @@ class ChunkResponse(BaseModel):
     commit: str | None = None
     language: str | None = None
     connector_id: str | None = None
+    # documents
+    page: int | None = None
+    page_end: int | None = None
+    section: str | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -71,7 +75,7 @@ class ChunkResponse(BaseModel):
         if isinstance(v, Chunk):
             meta = v.metadata or {}
             return {"id": v.id, "text": v.text, "source": v.source, "chunk_idx": v.chunk_idx,
-                    "score": v.score, "source_type": v.source_type, **meta}
+                    "score": v.score, "source_type": v.source_type, "page": v.page, **meta}
         return v
 
 

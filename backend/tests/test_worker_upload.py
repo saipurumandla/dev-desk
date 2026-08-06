@@ -36,3 +36,22 @@ async def test_same_file_name_in_two_projects_is_indexed_twice(tmp_path, monkeyp
             path.write_text("restart the worker with systemctl", encoding="utf-8")
             await worker._process(f"job-{project}", project, path, "runbook.txt")
     assert upsert.call_count == 2
+
+
+async def test_notes_get_sections_and_replace_old_versions(tmp_path):
+    path = tmp_path / "up.md"
+    path.write_text("# Runbook\n\n## Restart\n\nsystemctl restart worker\n", encoding="utf-8")
+    upsert, delete = MagicMock(), MagicMock()
+    with patch.object(worker, "get_project", AsyncMock(return_value=SimpleNamespace(collection_name="b-1234abcd"))), \
+         patch.object(worker, "is_changed", AsyncMock(return_value=True)), \
+         patch.object(worker, "update_job", AsyncMock()), \
+         patch.object(worker, "record_hash", AsyncMock()), \
+         patch.object(worker, "increment_document_count", AsyncMock()), \
+         patch.object(worker, "embed_texts", side_effect=lambda t: [[0.1]] * len(t)), \
+         patch.object(worker, "delete_source", delete), \
+         patch.object(worker, "upsert_chunks", upsert):
+        await worker._process("job-1", "proj-1", path, "runbook.md")
+    chunks = upsert.call_args.args[1]
+    assert [c.metadata.get("section") for c in chunks] == ["Runbook", "Runbook > Restart"]
+    assert {c.source_type for c in chunks} == {"note"} and chunks[0].page is None
+    delete.assert_called_once_with("b-1234abcd", "runbook.md")

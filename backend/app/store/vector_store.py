@@ -31,7 +31,8 @@ def upsert_chunks(
         documents=[c.text for c in chunks],
         embeddings=embeddings,
         metadatas=[
-            {"source": c.source, "chunk_idx": c.chunk_idx, "source_type": c.source_type, **c.metadata}
+            {"source": c.source, "chunk_idx": c.chunk_idx, "source_type": c.source_type, **c.metadata,
+             **({"page": c.page} if c.page is not None else {})}
             for c in chunks
         ],
     )

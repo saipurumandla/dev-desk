@@ -3,13 +3,14 @@ from dataclasses import replace
 import structlog
 from pathlib import Path
 from app.jobs.store import JobStatus, list_incomplete_jobs, set_job_pages, update_job
+from app.ingest.doc_chunker import chunk_document
 from app.ingest.pdf_parser import page_count, parse_pdf
 from app.ingest.upload_router import parse_upload
 from app.ingest.cleaner import clean_text
 from app.ingest.chunker import chunk_text
 from app.ingest.hash_tracker import is_changed, record_hash
 from app.embed.embedder import embed_texts
-from app.store.vector_store import upsert_chunks
+from app.store.vector_store import delete_source, upsert_chunks
 from app.store.project_store import increment_document_count, get_project
 from app.config import settings
 
@@ -55,18 +56,23 @@ async def _process(job_id: str, project_id: str, file_path: Path, original_name:
             await update_job(job_id, JobStatus.completed, processed_files=0)
             return
 
-        if Path(original_name).suffix.lower() == ".pdf":
-            source_type, raw = "document", await _read_pdf(job_id, file_path)
+        suffix = Path(original_name).suffix.lower()
+        # pdfs and notes are cut by headings, with page and section
+        if suffix == ".pdf":
+            source_type = "document"
+            chunks = chunk_document(await _read_pdf(job_id, file_path), source=original_name)
+        elif suffix == ".md":
+            source_type = "note"
+            text = file_path.read_text(encoding="utf-8", errors="replace")
+            chunks = chunk_document([text], source=original_name, numbered=False)
         else:
             source_type, raw = parse_upload(file_path, original_name)
-        chunks = chunk_text(
-            clean_text(raw),
-            source=original_name,
-            chunk_size=settings.chunk_size,
-            overlap=settings.chunk_overlap,
-        )
+            chunks = chunk_text(clean_text(raw), source=original_name,
+                                chunk_size=settings.chunk_size, overlap=settings.chunk_overlap)
         chunks = [replace(c, source_type=source_type) for c in chunks]
         embeddings = embed_texts([c.text for c in chunks])
+        # a new version of the file replaces all of the old one
+        delete_source(project.collection_name, original_name)
         upsert_chunks(project.collection_name, chunks, embeddings)
         await record_hash(hash_key, content)
         await increment_document_count(project_id)
@@ -80,7 +86,7 @@ async def _process(job_id: str, project_id: str, file_path: Path, original_name:
             file_path.unlink(missing_ok=True)
 
 
-async def _read_pdf(job_id: str, path: Path) -> str:
+async def _read_pdf(job_id: str, path: Path) -> list[str]:
     total = await asyncio.to_thread(page_count, path)
     await set_job_pages(job_id, 0, total)
 
@@ -90,4 +96,4 @@ async def _read_pdf(job_id: str, path: Path) -> str:
     parsed = await parse_pdf(path, progress)
     await set_job_pages(job_id, total, total, parsed.note)
     log.info("pdf read", job_id=job_id, pages=total, engine=parsed.engine)
-    return "\n\n".join(parsed.pages)
+    return parsed.pages

@@ -70,6 +70,13 @@ describe("EvidencePane code", () => {
     expect(screen.getByText(/part 1/)).toBeTruthy();
   });
 
+  it("shows page range and the last part of the section", () => {
+    const doc = chunk(1, { source: "gateway.pdf", page: 3, page_end: 4, section: "Error codes > 1. Charge errors" });
+    render(<EvidencePane sources={[doc]} selected={null} onSelect={() => {}} />);
+    expect(screen.getByText(/page 3–4/)).toBeTruthy();
+    expect(screen.getByTitle("Error codes > 1. Charge errors").textContent).toContain("1. Charge errors");
+  });
+
   it("names commits by short sha", () => {
     const commit = chunk(1, { source: "billing@c48bb376aa11", source_type: "code", kind: "commit", commit: "c48bb376aa11ff" });
     render(<EvidencePane sources={[commit]} selected={null} onSelect={() => {}} />);

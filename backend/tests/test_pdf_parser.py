@@ -74,7 +74,7 @@ async def test_job_shows_page_progress_and_note(tmp_path, monkeypatch):
     monkeypatch.setattr("app.config.settings.ocr_python", "")
     await init_jobs_db()
     job = await create_job("p1")
-    text = await worker._read_pdf(job.id, PDFS / "table.pdf")
+    text = "\n".join(await worker._read_pdf(job.id, PDFS / "table.pdf"))
     got = await get_job(job.id)
     assert (got.pages_done, got.pages_total, got.note) == (1, 1, NO_OCR)
     assert "PL-2002" in text
