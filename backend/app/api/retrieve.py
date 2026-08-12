@@ -75,7 +75,7 @@ class ChunkResponse(BaseModel):
         if isinstance(v, Chunk):
             meta = v.metadata or {}
             return {"id": v.id, "text": v.text, "source": v.source, "chunk_idx": v.chunk_idx,
-                    "score": v.score, "source_type": v.source_type, "page": v.page, **meta}
+                    "score": v.score or 0.0, "source_type": v.source_type, "page": v.page, **meta}
         return v
 
 

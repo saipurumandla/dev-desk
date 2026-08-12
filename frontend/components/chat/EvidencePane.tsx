@@ -12,9 +12,10 @@ interface Props {
   sources: Chunk[];
   selected: number | null;
   onSelect: (index: number | null) => void;
+  onAskWhole?: (source: string) => void;
 }
 
-export function EvidencePane({ projectId, sources, selected, onSelect }: Props) {
+export function EvidencePane({ projectId, sources, selected, onSelect, onAskWhole }: Props) {
   const refs = useRef<(HTMLLIElement | null)[]>([]);
 
   useEffect(() => {
@@ -68,6 +69,13 @@ export function EvidencePane({ projectId, sources, selected, onSelect }: Props) 
                   </div>
                 )}
                 {open && c.source_type === "ticket" && projectId && <RelatedChanges projectId={projectId} issueText={c.text} />}
+                {open && onAskWhole && (c.source_type === "document" || c.source_type === "note") && (
+                  <div className="px-4 pb-3 pl-11">
+                    <button type="button" onClick={() => onAskWhole(c.source)} className="text-xs text-accent hover:underline">
+                      Ask the whole document
+                    </button>
+                  </div>
+                )}
               </li>
             );
           })}

@@ -74,6 +74,18 @@ def code_symbols(collection_name: str, limit: int = 20000) -> list[dict]:
     return out
 
 
+def source_chunks(collection_name: str, source: str) -> list[Chunk]:
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
+    got = col.get(where={"source": {"$eq": source}}, include=["documents", "metadatas"])
+    out = []
+    for cid, text, m in zip(got["ids"], got["documents"], got["metadatas"]):
+        page = int(m["page"]) if "page" in m else None
+        meta = {k: str(v) for k, v in m.items() if k in ("section", "page_end")}
+        out.append(Chunk(id=cid, text=text, source=source, chunk_idx=int(m.get("chunk_idx", 0)), page=page,
+                         source_type=m.get("source_type", "document"), metadata=meta))
+    return sorted(out, key=lambda c: c.chunk_idx)
+
+
 def get_chunks_by_connector(
     collection_name: str,
     connector_id: str,

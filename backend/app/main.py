@@ -24,6 +24,7 @@ from app.history.routes import router as history_router
 from app.api.code import router as code_router
 from app.api.related import router as related_router
 from app.api.symbols import router as symbols_router
+from app.api.documents import router as documents_router
 from app.api.health import router as health_router
 from app.api.connectors import router as connectors_router
 from app.api.archive import router as archive_router
@@ -76,6 +77,7 @@ app.include_router(history_router)
 app.include_router(code_router)
 app.include_router(related_router)
 app.include_router(symbols_router)
+app.include_router(documents_router)
 app.include_router(health_router)
 app.include_router(connectors_router)
 app.include_router(archive_router)

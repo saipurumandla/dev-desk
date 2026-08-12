@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     ocr_device: str = "gpu"                # e.g. "gpu:1" to keep GPU 0 for the LLM
     ocr_pipeline: str = "v1.6"
     ocr_server_url: str = ""               # vllm server with the OCR model, faster
+    # "ask the whole document": bigger docs are read in parts
+    doc_max_context: int = 16384           # tokens; 27B at 16K fits one 24 GB GPU
     ocr_start_timeout: int = 600           # first start downloads the models
     ocr_page_timeout: int = 300
 

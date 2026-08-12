@@ -107,15 +107,20 @@ export async function* streamRetrieve(
       ...(sourceType ? { source_type: sourceType } : {}),
     }),
   });
+  for await (const msg of readEvents(res)) {
+    if (msg.token) yield msg.token as string;
+  }
+}
+
+// sse: one json per "data:" line, ends at [DONE]
+async function* readEvents(res: Response): AsyncGenerator<Record<string, unknown>> {
   if (!res.ok || !res.body) {
     const detail = await res.json().then((d) => d.detail, () => null);
     throw new Error(typeof detail === "string" ? detail : `answer failed (${res.status})`);
   }
-
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buf = "";
-
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -126,14 +131,14 @@ export async function* streamRetrieve(
       if (!line.startsWith("data: ")) continue;
       const payload = line.slice(6).trim();
       if (payload === "[DONE]") return;
-      let msg: { token?: string; error?: string };
+      let msg: Record<string, unknown>;
       try {
         msg = JSON.parse(payload);
       } catch {
         continue;
       }
-      if (msg.error) throw new Error(msg.error);
-      if (msg.token) yield msg.token;
+      if (msg.error) throw new Error(String(msg.error));
+      yield msg;
     }
   }
 }
@@ -337,4 +342,32 @@ export async function searchSymbols(projectId: string, q: string): Promise<Symbo
   const res = await fetch(`${BASE}/symbols/${projectId}?${new URLSearchParams({ q, limit: "20" })}`);
   if (!res.ok) throw new Error("symbol search failed");
   return res.json();
+}
+
+// whole document
+
+export interface DocPlan {
+  mode: "whole" | "parts";
+  parts: number;
+  pages: number;
+  tokens: number;
+}
+
+export async function fetchDocumentParts(projectId: string, source: string): Promise<Chunk[]> {
+  const res = await fetch(`${BASE}/documents/${projectId}?${new URLSearchParams({ source })}`);
+  if (!res.ok) throw new Error("document not found");
+  return res.json();
+}
+
+export async function* askDocument(projectId: string, source: string, question: string): AsyncGenerator<{ plan?: DocPlan; progress?: string; token?: string }> {
+  const res = await fetch(`${BASE}/documents/${projectId}/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ source, question }),
+  });
+  for await (const msg of readEvents(res)) {
+    if (msg.mode) yield { plan: msg as unknown as DocPlan };
+    else if (msg.progress) yield { progress: String(msg.progress) };
+    else if (msg.token) yield { token: String(msg.token) };
+  }
 }

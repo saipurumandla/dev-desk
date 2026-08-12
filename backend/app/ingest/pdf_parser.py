@@ -9,6 +9,7 @@ import structlog
 from pypdf import PdfReader
 
 from app.config import settings
+from app.ingest.html_tables import tables_to_markdown
 
 log = structlog.get_logger(__name__)
 WORKER = Path(__file__).with_name("ocr_worker.py")
@@ -86,7 +87,8 @@ async def parse_pdf(pdf: Path, on_page: Callable[[int], Awaitable[None]]) -> Par
     if mode == "pypdf" or (mode == "auto" and not settings.ocr_python):
         return ParsedPdf(await asyncio.to_thread(_pypdf, pdf), "pypdf", NO_OCR if mode == "auto" else None)
     try:
-        return ParsedPdf(await ocr.pages(pdf, on_page), "paddleocr-vl")
+        pages = await ocr.pages(pdf, on_page)
+        return ParsedPdf([tables_to_markdown(p) for p in pages], "paddleocr-vl")
     except Exception as exc:
         # a broken GPU or worker should not lose the upload
         log.warning("ocr failed, using pypdf", pdf=pdf.name, error=str(exc))
