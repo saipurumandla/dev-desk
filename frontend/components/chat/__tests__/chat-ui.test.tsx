@@ -73,14 +73,23 @@ describe("EvidencePane code", () => {
   it("shows page range and the last part of the section", () => {
     const doc = chunk(1, { source: "gateway.pdf", page: 3, page_end: 4, section: "Error codes > 1. Charge errors" });
     render(<EvidencePane sources={[doc]} selected={null} onSelect={() => {}} />);
-    expect(screen.getByText(/page 3–4/)).toBeTruthy();
-    expect(screen.getByTitle("Error codes > 1. Charge errors").textContent).toContain("1. Charge errors");
+    expect(screen.getByTitle("Error codes > 1. Charge errors").textContent).toBe("· page 3–4 · 1. Charge errors");
+    expect(screen.queryByText("0.50")).toBeTruthy();
   });
 
   it("names commits by short sha", () => {
     const commit = chunk(1, { source: "billing@c48bb376aa11", source_type: "code", kind: "commit", commit: "c48bb376aa11ff" });
     render(<EvidencePane sources={[commit]} selected={null} onSelect={() => {}} />);
     expect(screen.getByText("commit c48bb37")).toBeTruthy();
+    expect(screen.queryByText(/part 1/)).toBeNull();
+  });
+});
+
+describe("details", () => {
+  it("hides the score of document parts", () => {
+    render(<EvidencePane sources={[chunk(1, { score: 0, page: 2, section: "Errors" })]} selected={null} onSelect={() => {}} />);
+    expect(screen.queryByText("0.00")).toBeNull();
+    expect(screen.getByText("· page 2 · Errors")).toBeTruthy();
   });
 });
 
