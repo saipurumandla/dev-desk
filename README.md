@@ -1,8 +1,9 @@
 # dev-desk
 
-Developer knowledge and ops desk. Indexes docs, logs, GitHub issues and markdown notes
-into a local vector store and answers questions with numbered citations back to the
-exact source. Runs fully local with Ollama by default.
+Developer knowledge and ops desk. Indexes docs, big PDFs, logs, GitHub issues, notes and
+git repositories into a local vector store and answers questions with numbered citations
+back to the exact source: a page and section, or a file and line. Runs fully local with
+Ollama by default.
 
 ![Chat with an answer, inline citations and the sources pane](docs/screenshots/chat.png)
 
@@ -14,6 +15,10 @@ exact source. Runs fully local with Ollama by default.
 | **Upload**: drop files, each is indexed as a doc, log, issue or note | **Connectors**: GitHub issues and HTTP log sources on a timer, with live sync output |
 | ![Activity](docs/screenshots/activity.png) | ![Light theme](docs/screenshots/chat-light.png) |
 | **Activity**: questions per day, most used sources, past answers | **Light theme**, follows the system or the toggle in the status bar |
+| ![Code answer](docs/screenshots/git-chat.png) | ![Related changes](docs/screenshots/related.png) |
+| **Code**: answers point at `path:line`, the file opens with line numbers | **Related**: an issue shows the commits that fixed it and the functions they touched |
+| ![Symbol search](docs/screenshots/symbols.png) | ![Whole document](docs/screenshots/whole-doc.png) |
+| **Find symbol**: exact names first, then similar code | **Ask the whole document**: the full text goes to the model, answers cite pages |
 
 The look is an editor (slate panes, file tabs, status bar). See [DESIGN.md](DESIGN.md).
 
@@ -21,15 +26,15 @@ The look is an editor (slate panes, file tabs, status bar). See [DESIGN.md](DESI
 
 ```
 frontend (Next.js 16, React 19, Tailwind 4)
-    └── chat · upload · connectors · activity · command palette (Ctrl K)
+    └── chat · upload · connectors · activity · symbols · code view · command palette (Ctrl K)
 
 backend (FastAPI, Python 3.13)
-    ├── ingest/      parsers per file type (log, issues, markdown, pdf/text) · chunker · hash tracker
+    ├── ingest/      parsers per file type · PDF OCR (PaddleOCR-VL) · heading chunker · tree-sitter code chunker
     ├── embed/       sentence-transformers all-mpnet-base-v2
     ├── store/       ChromaDB 1.x · SQLite for projects, jobs, history
     ├── retrieve/    hybrid BM25 + vector with RRF · reranker · source type filter · cache
-    ├── llm/         Ollama (default) or OpenAI, streamed over SSE
-    ├── connectors/  GitHub issues and HTTP logs, scheduler, live progress
+    ├── llm/         Ollama (default) or OpenAI, streamed over SSE · whole document answers
+    ├── connectors/  GitHub issues, HTTP logs and git repos (commits linked to issues), scheduler
     ├── archive/     moves old connector items out of search, restore by id
     ├── history/     every answered question, with time and grounding
     └── analytics/   per project volume, latency, top sources
@@ -61,6 +66,52 @@ python -m app.store.migrate
 
 Delete the backup folder when search works again.
 
+## Code: git repositories
+
+Add a **Git repository** connector with an `https://` url or a path on the server. DevDesk
+clones it into `REPOS_PATH` and on each sync reads only what changed since the last commit
+it indexed. Deleted files leave search. Nothing in the repo is run: git runs without hooks
+and only text files up to 512 KB are read.
+
+- Python, TypeScript and Go are cut per function and class with tree-sitter, other
+  languages in 60 line windows. Each part keeps its path, symbol, lines and commit.
+- Commits are indexed too. `fixes #12` and `closes #12` link a commit to issue 12, a plain
+  `#12` is a mention. Open the issue in the sources pane to see them under "Related".
+- **Find symbol** in the chat sidebar: exact names, then prefix, then substring, then code
+  that is about the same thing. Methods of small classes are found too.
+
+## Big PDFs
+
+Without setup PDFs are read with pypdf, and the upload says so: scanned pages come out
+empty and tables lose their shape. With OCR set up, PaddleOCR-VL-1.6 reads every page into
+markdown, tables included, and the upload shows "page 3 of 40".
+
+OCR runs in its own venv, so the backend stays small:
+
+```bash
+python3.13 -m venv ~/ocr-venv
+~/ocr-venv/bin/pip install paddlepaddle-gpu==3.3.1 -i https://www.paddlepaddle.org.cn/packages/stable/cu126/
+~/ocr-venv/bin/pip install -r backend/requirements-ocr.txt
+```
+
+Set `OCR_PYTHON=~/ocr-venv/bin/python`. The model inside paddle is slow, a page can take
+minutes. Serve it with vllm instead (a second venv, `paddleocr install_genai_server_deps
+vllm`, then):
+
+```bash
+CUDA_VISIBLE_DEVICES=1 paddlex_genai_server --model_name PaddleOCR-VL-1.6-0.9B \
+  --backend vllm --host 127.0.0.1 --port 8118
+```
+
+and set `OCR_SERVER_URL=http://127.0.0.1:8118/v1`. On one RTX 3090 the three test PDFs
+take 11 seconds together. If OCR fails, the file is read with pypdf and the upload says why.
+
+PDFs and markdown notes are cut at headings, tables stay whole, and every part keeps its
+page and section. Open a document in the sources pane and pick **Ask the whole document**:
+if it fits `DOC_MAX_CONTEXT` the full text goes to the model, a bigger one is read in parts
+and the notes are put together. Answers cite pages like (p. 12). Documents never go to a
+cloud model unless you set `LLM_PROVIDER=openai`.
+
 ## API
 
 | Method | Path | Description |
@@ -72,11 +123,16 @@ Delete the backup folder when search works again.
 | POST | /projects/{id}/ingest | Upload a file (background job) |
 | GET  | /projects/jobs/{id} | Ingestion job status |
 | GET  | /connectors/{project_id} | List connectors |
-| POST | /connectors/{project_id} | Add a GitHub issues or HTTP log connector |
+| POST | /connectors/{project_id} | Add a GitHub issues, HTTP log or git repo connector |
 | POST | /connectors/{project_id}/{id}/sync | Sync now, returns a job id |
 | GET  | /connectors/{project_id}/{id}/sync/{job_id}/stream | Sync progress (SSE) |
 | GET  | /archive/{project_id} | Archived chunk counts per connector |
 | GET  | /history/{project_id} | Recent questions and answers |
+| GET  | /symbols/{project_id}?q= | Find functions and classes, exact names first |
+| GET  | /code/{project_id}/{connector_id}?path=&start=&end= | Lines of a file in a synced repo |
+| GET  | /related/{project_id}/issues/{number} | Commits linked to an issue and what they touched |
+| GET  | /documents/{project_id}?source= | The parts of one document, in order |
+| POST | /documents/{project_id}/ask | Answer from a whole document (SSE) |
 | GET  | /analytics/{project_id} | Question volume, latency, top sources |
 
 ## Environment
@@ -93,7 +149,7 @@ Search and upload work without it. For OpenAI set `LLM_PROVIDER=openai` and
 ## Development
 
 ```bash
-cd backend && pytest
+cd backend && pytest            # OCR stubbed; pytest -m gpu runs the real one
 cd ../frontend && npm test && npm run lint && npm run typecheck
 ```
 

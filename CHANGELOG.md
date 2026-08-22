@@ -1,5 +1,23 @@
 # Changelog
 
+## v8.0.0 — August 2026
+
+Code and big documents. Most questions are really "where in our code is this", and big
+PDFs used to come out as broken text.
+
+- Git repo connector: clone and pull over https or a local path, index only what changed,
+  never run repo code
+- Code cut per function and class with tree-sitter (Python, TypeScript, Go); path, symbol,
+  lines and commit kept with each part
+- Answers cite code as `path:line`, the file opens with line numbers and context
+- Commits indexed and linked to issues by `fixes #12`; "Related" shows them under an issue
+- Find symbol: exact names first, then similar code
+- PDFs read with PaddleOCR-VL-1.6 into markdown with tables, page progress on upload;
+  pypdf stays as the fallback and says when it was used
+- Documents and notes cut at headings, tables kept whole, citations with page and section
+- Ask the whole document, read in parts when it does not fit the context
+- Tests on a fixture repo and on snapshots of a real OCR run
+
 ## v7.0.0 — May 2026
 
 New look and a local first stack. Answers read like a document, every claim points to
