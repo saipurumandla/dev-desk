@@ -35,8 +35,8 @@ def _build_messages(query: str, chunks: list[Chunk]) -> list[dict]:
             "role": "system",
             "content": (
                 "You are a developer knowledge assistant. Answer using only the "
-                "provided context. Cite sources as [N] inline. When you point at "
-                "code, also write its place as `path:line` in backticks, using the "
+                "provided context. Cite sources as [N] inline. Only for sources marked "
+                "'code:', also write the place as `path:line` in backticks, using the "
                 "line numbers shown. If the context doesn't answer the question, say so."
             ),
         },
