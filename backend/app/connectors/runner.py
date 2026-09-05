@@ -14,6 +14,7 @@ from app.connectors.github import fetch_issues
 from app.connectors.http_log import fetch_log_entries, entry_to_text
 from app.connectors.git_repo import fetch_repo, repo_name
 from app.connectors.commit_links import record_commit_links
+from app.incidents.buckets import log_fields, record_logs
 from app.connectors.progress import close_queue, open_queue
 from app.ingest.cleaner import clean_text
 from app.ingest.chunker import chunk_text
@@ -59,6 +60,7 @@ async def _execute_run(
     total_dup = 0
     indexed_at = utc_now_iso()
     last: dict | None = None
+    fresh_logs: list[dict] = []
 
     try:
         await q.put({"event": "start", "data": {"job_id": job_id, "connector_id": config.id}})
@@ -108,6 +110,8 @@ async def _execute_run(
             upsert_chunks(collection_name, chunks, embeddings)
             await record_hash(seen_key, content)
             total_new += 1
+            if "log_time" in extra_meta:
+                fresh_logs.append(extra_meta)
 
             await q.put({
                 "event": "progress",
@@ -118,6 +122,7 @@ async def _execute_run(
                 },
             })
 
+        await record_logs(config.project_id, fresh_logs)
         if head:
             # only after every file is in, so a failed run is retried
             cfg["last_sha"] = head
@@ -182,4 +187,4 @@ async def _fetch_http_log(
         from app.connectors.models import update_connector
         await update_connector(config.id, config_json=json.dumps(cfg))
 
-    return [(key, entry_to_text(entry), {}) for key, entry in items]
+    return [(key, entry_to_text(entry), log_fields(entry)) for key, entry in items]
