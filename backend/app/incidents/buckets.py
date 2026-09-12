@@ -80,3 +80,34 @@ async def series(project_id: str, start: str, end: str) -> list[dict]:
             "ORDER BY bucket", (project_id, start, end),
         ) as cur:
             return [dict(r) for r in await cur.fetchall()]
+
+
+_DDL_RULES = """
+CREATE TABLE IF NOT EXISTS spike_rules (
+  project_id  TEXT NOT NULL,
+  service     TEXT NOT NULL,
+  window      INTEGER NOT NULL,
+  z           REAL NOT NULL,
+  min_count   INTEGER NOT NULL,
+  PRIMARY KEY (project_id, service)
+)
+"""
+
+
+async def init_rules_db() -> None:
+    async with aiosqlite.connect(settings.db_path) as db:
+        await db.execute(_DDL_RULES)
+        await db.commit()
+
+
+async def get_rules(project_id: str) -> dict[str, dict]:
+    async with aiosqlite.connect(settings.db_path) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT * FROM spike_rules WHERE project_id = ?", (project_id,)) as cur:
+            return {r["service"]: {"window": r["window"], "z": r["z"], "min_count": r["min_count"]} for r in await cur.fetchall()}
+
+
+async def set_rule(project_id: str, service: str, window: int, z: float, min_count: int) -> None:
+    async with aiosqlite.connect(settings.db_path) as db:
+        await db.execute("INSERT OR REPLACE INTO spike_rules VALUES (?,?,?,?,?)", (project_id, service, window, z, min_count))
+        await db.commit()
