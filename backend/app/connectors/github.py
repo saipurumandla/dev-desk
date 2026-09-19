@@ -76,6 +76,8 @@ async def fetch_issues(
                     "github_state": record.state,
                     "github_repo": f"{owner}/{repo}",
                     "updated_at": issue.get("updated_at", ""),
+                    "created_at": issue.get("created_at", ""),
+                    "github_title": record.title[:200],
                 }
                 results.append((key, text, meta))
             if len(issues) < _PER_PAGE:

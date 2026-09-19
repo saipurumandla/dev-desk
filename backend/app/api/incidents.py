@@ -4,9 +4,11 @@ from dataclasses import asdict
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.connectors.commit_links import events_between
 from app.incidents.buckets import get_rules, series, set_rule
 from app.incidents.spikes import Spike, SpikeRule, detect, fill
 from app.store.project_store import get_project
+from app.store.vector_store import log_chunks
 
 router = APIRouter(prefix="/incidents")
 LEVELS = ("critical", "error", "warning")
@@ -19,8 +21,10 @@ class RuleIn(BaseModel):
 
 
 async def _project(project_id: str):
-    if await get_project(project_id) is None:
+    project = await get_project(project_id)
+    if project is None:
         raise HTTPException(status_code=404, detail="project not found")
+    return project
 
 
 async def find_spikes(project_id: str, start: str, end: str) -> list[Spike]:
@@ -52,3 +56,32 @@ async def rules(project_id: str) -> dict[str, dict]:
 async def put_rule(project_id: str, service: str, rule: RuleIn) -> None:
     await _project(project_id)
     await set_rule(project_id, service, rule.window, rule.z, rule.min_count)
+
+
+async def timeline_events(project_id: str, start: str, end: str) -> list[dict]:
+    commits, issues = await events_between(project_id, start, end)
+    events = [{"kind": "spike", "time": s.start, "end": s.end, "title": f"{s.level} spike in {s.service}",
+               "detail": f"{s.peak} lines in 5 min, usual {s.baseline:g}", "service": s.service, "level": s.level,
+               "z": s.peak_z} for s in await find_spikes(project_id, start, end)]
+    events += [{"kind": "commit", "time": c["committed_at"][:16], "title": c["subject"], "detail": f"{c['author']} · {c['repo']}",
+                "sha": c["sha"], "repo": c["repo"], "files": c["files"]} for c in commits]
+    events += [{"kind": "issue", "time": i["created_at"][:16], "title": f"#{i['number']} {i['title']}",
+                "detail": f"{i['state']} · {i['repo']}", "number": i["number"], "repo": i["repo"]} for i in issues]
+    # same minute: commit, then spike, then reports
+    order = {"commit": 0, "spike": 1, "issue": 2}
+    return sorted(events, key=lambda e: (e["time"], order[e["kind"]]))
+
+
+@router.get("/{project_id}/timeline")
+async def timeline(project_id: str, start: str = Query(...), end: str = Query(...)) -> list[dict]:
+    await _project(project_id)
+    return await timeline_events(project_id, start, end)
+
+
+@router.get("/{project_id}/logs")
+async def spike_logs(project_id: str, service: str, level: str, start: str, end: str,
+                     limit: int = Query(50, ge=1, le=500)) -> list[dict]:
+    project = await _project(project_id)
+    rows = [r for r in log_chunks(project.collection_name, service, level) if start <= str(r.get("log_time", "")) < end]
+    rows.sort(key=lambda r: r["log_time"])
+    return [{"id": r["id"], "time": r["log_time"], "text": r["text"], "source": r.get("source", "")} for r in rows[:limit]]

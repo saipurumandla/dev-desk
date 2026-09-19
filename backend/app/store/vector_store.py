@@ -86,6 +86,13 @@ def source_chunks(collection_name: str, source: str) -> list[Chunk]:
     return sorted(out, key=lambda c: c.chunk_idx)
 
 
+def log_chunks(collection_name: str, service: str, level: str, limit: int = 5000) -> list[dict]:
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
+    got = col.get(where={"$and": [{"service": {"$eq": service}}, {"level": {"$eq": level}}]},
+                  include=["documents", "metadatas"], limit=limit)
+    return [{"id": i, "text": t, **m} for i, t, m in zip(got["ids"], got["documents"], got["metadatas"])]
+
+
 def get_chunks_by_connector(
     collection_name: str,
     connector_id: str,
