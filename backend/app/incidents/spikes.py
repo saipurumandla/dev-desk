@@ -2,7 +2,7 @@ import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from app.incidents.buckets import BUCKET_MINUTES
+from app.incidents.buckets import BUCKET_MINUTES, bucket_of
 
 
 @dataclass
@@ -26,7 +26,8 @@ class Spike:
 def fill(rows: list[tuple[str, int]], start: str, end: str) -> list[tuple[str, int]]:
     # missing buckets had no lines, they count as 0
     have = dict(rows)
-    t, stop = datetime.fromisoformat(start), datetime.fromisoformat(end)
+    # a window can start at 10:27, buckets are at 10:25 and 10:30
+    t, stop = datetime.fromisoformat(bucket_of(datetime.fromisoformat(start))), datetime.fromisoformat(end)
     out = []
     while t < stop:
         key = t.isoformat(timespec="minutes")

@@ -23,6 +23,11 @@ def test_fill_adds_zero_buckets():
         ("2026-09-05T08:00", 0), ("2026-09-05T08:05", 4), ("2026-09-05T08:10", 0)]
 
 
+def test_fill_snaps_an_odd_start_to_the_bucket():
+    got = fill([("2026-09-05T08:05", 4)], "2026-09-05T08:03", "2026-09-05T08:12")
+    assert got == [("2026-09-05T08:00", 0), ("2026-09-05T08:05", 4), ("2026-09-05T08:10", 0)]
+
+
 def test_steady_noise_is_not_a_spike():
     rng = random.Random(7)
     counts = [20 + rng.randint(-4, 4) for _ in range(60)]
