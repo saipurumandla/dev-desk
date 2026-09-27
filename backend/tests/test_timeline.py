@@ -21,7 +21,8 @@ async def call(path, **params):
     app = FastAPI()
     app.include_router(router)
     logs = MagicMock(return_value=[
-        {"id": "a", "text": "ERROR charge timeout", "log_time": "2026-09-05T10:02:10", "source": "logs:1"},
+        {"id": "a", "text": "timestamp: 2026-09-05T10:02:10Z\nlevel: ERROR\nservice: worker\nmessage: charge timeout",
+         "log_time": "2026-09-05T10:02:10", "source": "logs:1"},
         {"id": "b", "text": "ERROR old", "log_time": "2026-09-04T10:02:10", "source": "logs:2"},
     ])
     with patch("app.api.incidents.get_project", AsyncMock(return_value=SimpleNamespace(id="p1", collection_name="col"))), \
@@ -52,4 +53,4 @@ async def test_timeline_puts_deploy_spike_and_reports_in_order(db):
 
 async def test_logs_of_a_spike_are_cut_to_the_window(db):
     rows = await call("/incidents/p1/logs", service="worker", level="error", start="2026-09-05T10:00", end="2026-09-05T10:10")
-    assert [r["id"] for r in rows] == ["a"]
+    assert [(r["id"], r["text"]) for r in rows] == [("a", "ERROR charge timeout")]

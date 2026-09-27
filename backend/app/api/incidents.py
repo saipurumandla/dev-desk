@@ -84,4 +84,13 @@ async def spike_logs(project_id: str, service: str, level: str, start: str, end:
     project = await _project(project_id)
     rows = [r for r in log_chunks(project.collection_name, service, level) if start <= str(r.get("log_time", "")) < end]
     rows.sort(key=lambda r: r["log_time"])
-    return [{"id": r["id"], "time": r["log_time"], "text": r["text"], "source": r.get("source", "")} for r in rows[:limit]]
+    return [{"id": r["id"], "time": r["log_time"], "text": compact(r["text"]), "source": r.get("source", "")} for r in rows[:limit]]
+
+
+def compact(text: str) -> str:
+    # "level: ERROR / message: x" reads better as "ERROR x"
+    fields = dict(line.split(": ", 1) for line in text.split("\n") if ": " in line)
+    message = fields.get("message") or fields.get("msg")
+    if not message:
+        return text
+    return f"{fields.get('level', '').upper()} {message}".strip()

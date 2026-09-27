@@ -371,3 +371,33 @@ export async function* askDocument(projectId: string, source: string, question: 
     else if (msg.token) yield { token: String(msg.token) };
   }
 }
+
+// incidents
+
+export interface TimelineEvent {
+  kind: "spike" | "commit" | "issue";
+  time: string;
+  end?: string;
+  title: string;
+  detail: string;
+  service?: string;
+  level?: string;
+  z?: number;
+  sha?: string;
+  repo?: string;
+  files?: string[];
+  number?: number;
+}
+
+export async function fetchTimeline(projectId: string, start: string, end: string): Promise<TimelineEvent[]> {
+  const res = await fetch(`${BASE}/incidents/${projectId}/timeline?${new URLSearchParams({ start, end })}`);
+  if (!res.ok) throw new Error("could not load the timeline");
+  return res.json();
+}
+
+export async function fetchSpikeLogs(projectId: string, e: TimelineEvent): Promise<{ id: string; time: string; text: string }[]> {
+  const q = new URLSearchParams({ service: e.service ?? "", level: e.level ?? "", start: e.time, end: e.end ?? e.time });
+  const res = await fetch(`${BASE}/incidents/${projectId}/logs?${q}`);
+  if (!res.ok) throw new Error("could not load the log lines");
+  return res.json();
+}

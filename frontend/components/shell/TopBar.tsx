@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, LogOut, MessageSquareText, Plug, Upload, type LucideIcon } from "lucide-react";
+import { Activity, LogOut, MessageSquareText, Plug, Siren, Upload, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type Section = "chat" | "upload" | "connectors" | "activity" | "projects";
+export type Section = "chat" | "upload" | "connectors" | "incidents" | "activity" | "projects";
 
 const TABS: { key: Section; label: string; Icon: LucideIcon; href: (id: string) => string }[] = [
   { key: "chat", label: "Chat", Icon: MessageSquareText, href: (id) => `/chat/${id}` },
   { key: "upload", label: "Upload", Icon: Upload, href: (id) => `/upload/${id}` },
   { key: "connectors", label: "Connectors", Icon: Plug, href: (id) => `/connectors/${id}` },
+  { key: "incidents", label: "Incidents", Icon: Siren, href: (id) => `/incidents/${id}` },
   { key: "activity", label: "Activity", Icon: Activity, href: (id) => `/activity/${id}` },
 ];
 
