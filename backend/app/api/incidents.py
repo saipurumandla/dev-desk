@@ -1,11 +1,15 @@
+import json
 from collections import defaultdict
 from dataclasses import asdict
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.connectors.commit_links import events_between
 from app.incidents.buckets import get_rules, series, set_rule
+from app.incidents.draft import draft_summary
+from app.incidents.reports import Report, ReportIn, get_report, list_reports, save_report
 from app.incidents.spikes import Spike, SpikeRule, detect, fill
 from app.store.project_store import get_project
 from app.store.vector_store import log_chunks
@@ -94,3 +98,63 @@ def compact(text: str) -> str:
     if not message:
         return text
     return f"{fields.get('level', '').upper()} {message}".strip()
+
+
+class Window(BaseModel):
+    start: str
+    end: str
+
+
+@router.post("/{project_id}/draft")
+async def draft(project_id: str, w: Window) -> StreamingResponse:
+    project = await _project(project_id)
+    events = await timeline_events(project_id, w.start, w.end)
+    if not events:
+        raise HTTPException(status_code=422, detail="nothing in this window to summarise")
+    logs = {}
+    for i, e in enumerate(events, start=1):
+        if e["kind"] == "spike":
+            rows = [r for r in log_chunks(project.collection_name, e["service"], e["level"])
+                    if e["time"] <= str(r.get("log_time", "")) < e["end"]]
+            logs[i] = [compact(r["text"]) for r in sorted(rows, key=lambda r: r["log_time"])[:5]]
+
+    async def stream():
+        yield f"data: {json.dumps({'events': len(events)})}\n\n"
+        try:
+            async for token in draft_summary(w.start, w.end, events, logs):
+                yield f"data: {json.dumps({'token': token})}\n\n"
+        except Exception as exc:
+            yield f"data: {json.dumps({'error': f'draft failed: {exc}'})}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+@router.get("/{project_id}/reports", response_model=list[Report])
+async def reports(project_id: str) -> list[Report]:
+    await _project(project_id)
+    return await list_reports(project_id)
+
+
+@router.post("/{project_id}/reports", response_model=Report, status_code=201)
+async def create_report(project_id: str, data: ReportIn) -> Report:
+    await _project(project_id)
+    return await save_report(project_id, data)
+
+
+@router.put("/{project_id}/reports/{report_id}", response_model=Report)
+async def update_report(project_id: str, report_id: str, data: ReportIn) -> Report:
+    await _project(project_id)
+    saved = await save_report(project_id, data, report_id)
+    if saved is None:
+        raise HTTPException(status_code=404, detail="report not found")
+    return saved
+
+
+@router.get("/{project_id}/reports/{report_id}", response_model=Report)
+async def one_report(project_id: str, report_id: str) -> Report:
+    await _project(project_id)
+    found = await get_report(project_id, report_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="report not found")
+    return found

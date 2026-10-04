@@ -4,7 +4,8 @@ import { use, useEffect, useState } from "react";
 import { AppShell } from "@/components/shell/AppShell";
 import { Timeline } from "@/components/incidents/Timeline";
 import { lastHours, RANGES } from "@/components/incidents/timeRange";
-import { fetchTimeline, type TimelineEvent } from "@/lib/api";
+import { draftIncident, fetchReports, fetchTimeline, type IncidentReport, type TimelineEvent } from "@/lib/api";
+import { ReportEditor } from "@/components/incidents/ReportEditor";
 import { cn } from "@/lib/utils";
 
 export default function IncidentsPage({ params }: { params: Promise<{ projectId: string }> }) {
@@ -13,6 +14,28 @@ export default function IncidentsPage({ params }: { params: Promise<{ projectId:
   const [win, setWin] = useState(() => lastHours(24));
   const [events, setEvents] = useState<TimelineEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<(Pick<IncidentReport, "title" | "start" | "end" | "body"> & { id?: string }) | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [reports, setReports] = useState<IncidentReport[]>([]);
+
+  useEffect(() => {
+    fetchReports(projectId).then(setReports).catch(() => setReports([]));
+  }, [projectId]);
+
+  async function startDraft() {
+    const spike = events?.find((e) => e.kind === "spike");
+    setDraft({ title: spike ? `${spike.title}, ${spike.time.slice(0, 10)}` : `Incident ${win.start.slice(0, 10)}`, start: win.start, end: win.end, body: "" });
+    setWriting(true);
+    try {
+      for await (const token of draftIncident(projectId, win.start, win.end)) {
+        setDraft((d) => d && { ...d, body: d.body + token });
+      }
+    } catch (e) {
+      setDraft((d) => d && { ...d, body: `${d.body}\n\n(draft stopped: ${e instanceof Error ? e.message : "error"})` });
+    } finally {
+      setWriting(false);
+    }
+  }
 
   useEffect(() => {
     fetchTimeline(projectId, win.start, win.end)
@@ -61,7 +84,40 @@ export default function IncidentsPage({ params }: { params: Promise<{ projectId:
           <p className="mt-1 text-muted">Spikes come from HTTP log connectors, commits from git connectors, issues from GitHub connectors.</p>
         </div>
       ) : (
-        <Timeline projectId={projectId} events={events} withDay={multiDay} />
+        <>
+          <Timeline projectId={projectId} events={events} withDay={multiDay} />
+          {!draft && (
+            <div className="px-6 pt-3">
+              <button type="button" onClick={startDraft}
+                className="h-8 rounded border border-line px-3 text-sm text-muted hover:border-accent hover:text-text">
+                Draft a summary of this window
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {draft && (
+        <ReportEditor key={draft.id ?? "new"} projectId={projectId} report={draft} writing={writing}
+          onBody={(body) => setDraft((d) => d && { ...d, body })}
+          onClose={() => setDraft(null)}
+          onSaved={(r) => { setDraft(r); setReports((all) => [r, ...all.filter((x) => x.id !== r.id)]); }} />
+      )}
+      {reports.length > 0 && (
+        <section aria-label="Saved reports" className="px-6 pb-6 pt-4">
+          <h2 className="mb-2 text-xs text-muted">Saved reports</h2>
+          <ul className="border-t border-line text-sm">
+            {reports.map((r) => (
+              <li key={r.id} className="border-b border-line">
+                <button type="button" onClick={() => setDraft(r)} className="flex w-full justify-between gap-4 py-1.5 text-left hover:text-accent">
+                  <span>{r.title}</span>
+                  <span className="font-mono text-xs text-muted">
+                    {r.start.replace("T", " ")} – {r.end.slice(0, 10) === r.start.slice(0, 10) ? r.end.slice(11) : r.end.replace("T", " ")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </AppShell>
   );

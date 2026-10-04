@@ -401,3 +401,40 @@ export async function fetchSpikeLogs(projectId: string, e: TimelineEvent): Promi
   if (!res.ok) throw new Error("could not load the log lines");
   return res.json();
 }
+
+export interface IncidentReport {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function* draftIncident(projectId: string, start: string, end: string): AsyncGenerator<string> {
+  const res = await fetch(`${BASE}/incidents/${projectId}/draft`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ start, end }),
+  });
+  for await (const msg of readEvents(res)) {
+    if (msg.token) yield String(msg.token);
+  }
+}
+
+export async function fetchReports(projectId: string): Promise<IncidentReport[]> {
+  const res = await fetch(`${BASE}/incidents/${projectId}/reports`);
+  if (!res.ok) throw new Error("could not load reports");
+  return res.json();
+}
+
+export async function saveReport(projectId: string, data: Pick<IncidentReport, "title" | "start" | "end" | "body">, id?: string): Promise<IncidentReport> {
+  const res = await fetch(`${BASE}/incidents/${projectId}/reports${id ? `/${id}` : ""}`, {
+    method: id ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error("could not save the report");
+  return res.json();
+}

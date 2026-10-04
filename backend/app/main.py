@@ -31,6 +31,7 @@ from app.api.archive import router as archive_router
 from app.connectors.models import init_connectors_db
 from app.connectors.commit_links import init_commit_links_db
 from app.incidents.buckets import init_buckets_db, init_rules_db
+from app.incidents.reports import init_reports_db
 from app.api.incidents import router as incidents_router
 from app.connectors.scheduler import connector_scheduler_loop
 from app.archive.store import init_archive_db
@@ -53,6 +54,7 @@ async def lifespan(app: FastAPI):
     await init_commit_links_db()
     await init_buckets_db()
     await init_rules_db()
+    await init_reports_db()
     await init_archive_db()
     if settings.llm_provider == "ollama":
         try:

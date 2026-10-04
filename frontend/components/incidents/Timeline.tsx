@@ -45,7 +45,8 @@ export function Timeline({ projectId, events, withDay }: { projectId: string; ev
     <table className="w-full text-sm">
       <thead>
         <tr className="border-y border-line text-left text-xs text-muted">
-          <th className="w-44 py-2 pl-6 font-normal">Time (UTC)</th>
+          <th className="w-10 py-2 pl-6 font-normal">#</th>
+          <th className="w-44 py-2 font-normal">Time (UTC)</th>
           <th className="w-24 py-2 font-normal">Kind</th>
           <th className="py-2 font-normal">What</th>
           <th className="py-2 pr-6 font-normal">Detail</th>
@@ -58,7 +59,8 @@ export function Timeline({ projectId, events, withDay }: { projectId: string; ev
           return [
             <tr key={i} onClick={() => setOpen(expanded ? null : i)}
               className={cn("cursor-pointer border-b border-line hover:bg-panel/60", e.kind === "spike" && "bg-panel/30")}>
-              <td className="whitespace-nowrap py-1.5 pl-6 font-mono text-xs text-muted">
+              <td className="py-1.5 pl-6 font-mono text-xs text-muted">{i + 1}</td>
+              <td className="whitespace-nowrap py-1.5 font-mono text-xs text-muted">
                 {shortTime(e.time, withDay)}{e.end && <span>–{shortTime(e.end, false)}</span>}
               </td>
               <td className={cn("py-1.5 text-xs", k.tone)}>
@@ -77,7 +79,7 @@ export function Timeline({ projectId, events, withDay }: { projectId: string; ev
             </tr>,
             expanded && (
               <tr key={`${i}-d`} className="border-b border-line">
-                <td />
+                <td colSpan={2} />
                 <td colSpan={3} className="py-2 pr-6 text-xs"><Details projectId={projectId} e={e} /></td>
               </tr>
             ),
