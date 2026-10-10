@@ -1,0 +1,42 @@
+# Retrieval eval
+
+47 labelled questions over 48 chunks from `eval/corpus`. A hit is a chunk from
+the labelled file that holds the labelled phrase. No LLM judges anything. Run `python eval/run_eval.py`.
+
+| Mode | recall@1 | recall@3 | recall@5 | recall@10 | MRR@10 | exact names, recall@5 | plain questions, recall@5 | ms/query |
+|---|---|---|---|---|---|---|---|---|
+| keyword (BM25, all chunks) | 0.638 | 0.830 | 0.872 | 0.915 | 0.738 | 1.000 | 0.842 | 0.1 |
+| vector (what /retrieve did) | 0.532 | 0.809 | 0.851 | 0.915 | 0.671 | 1.000 | 0.816 | 4.1 |
+| hybrid, old (BM25 inside vector top 20) | 0.617 | 0.894 | 0.894 | 0.936 | 0.745 | 1.000 | 0.868 | 3.4 |
+| hybrid (vector 50 + BM25 50, RRF) | 0.638 | 0.894 | 0.894 | 0.957 | 0.759 | 1.000 | 0.868 | 3.5 |
+
+## How it works
+
+- `eval/corpus`: 19 files from one made-up billing service: runbooks, docs, two OCR'd
+  PDFs, GitHub issues, a service log and code. They go through the same parsers and
+  chunkers as an upload or a git sync.
+- `eval/questions.json`: 47 questions. Each names the file with the answer and a phrase
+  the right chunk must hold, so a hit is the right chunk, not just the right file. Short
+  ones are exact names (an error code, a setting, a function); the rest are plain
+  questions, many on purpose without the words of the answer.
+- recall@k: share of questions with a right chunk in the top k. MRR@10: 1/rank of the
+  first right chunk, 0 when it is not in the top 10.
+- Embeddings are all-mpnet-base-v2, like the app. Vector search is exact cosine here.
+
+## What it shows
+
+- Vector search alone, which `/retrieve` used, is last on recall@1 and MRR. Exact names
+  are fine at this size; plain questions miss most often.
+- The old hybrid only re-ranked the vector top 20 with BM25, so a chunk that matches only
+  by keyword can never come back. With 48 chunks the top 20 is 40% of the corpus, which
+  hides that; a real project has thousands of chunks.
+- Vector top 50 plus BM25 over every chunk, fused with RRF, is best or tied on every
+  column at the same cost. `/retrieve` should use it.
+
+## Limits of this eval
+
+- 47 questions and 48 chunks: one question is about 2 points of recall, so small
+  differences between modes are noise.
+- The log parser keeps only time, level and message of a JSON log line; fields like
+  `service` or `model` are dropped and can not be searched.
+- The labels were written by the same person who wrote the corpus.

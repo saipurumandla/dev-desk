@@ -1,0 +1,29 @@
+{"timestamp":"2025-11-01T02:14:33.112Z","level":"INFO","service":"ingest-worker","message":"job started","job_id":"a1b2c3d4","project_id":"proj-001","file":"api-gateway.log"}
+{"timestamp":"2025-11-01T02:14:33.890Z","level":"INFO","service":"ingest-worker","message":"file hash computed","job_id":"a1b2c3d4","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"timestamp":"2025-11-01T02:14:34.201Z","level":"INFO","service":"embedder","message":"embedding batch","batch_size":32,"model":"all-mpnet-base-v2"}
+{"timestamp":"2025-11-01T02:14:36.445Z","level":"INFO","service":"embedder","message":"embedding complete","chunks":148,"duration_ms":2244}
+{"timestamp":"2025-11-01T02:14:36.512Z","level":"INFO","service":"vector-store","message":"upserted chunks","collection":"devdocs-proj001","count":148}
+{"timestamp":"2025-11-01T02:14:36.520Z","level":"INFO","service":"ingest-worker","message":"job completed","job_id":"a1b2c3d4","duration_ms":3408}
+{"timestamp":"2025-11-01T03:01:12.000Z","level":"INFO","service":"api","message":"retrieve request","project_id":"proj-001","query":"how does hybrid retrieval work","top_k":5}
+{"timestamp":"2025-11-01T03:01:12.045Z","level":"DEBUG","service":"retriever","message":"vector search","collection":"devdocs-proj001","candidates":20}
+{"timestamp":"2025-11-01T03:01:12.098Z","level":"DEBUG","service":"retriever","message":"bm25 search","candidates":20}
+{"timestamp":"2025-11-01T03:01:12.101Z","level":"DEBUG","service":"retriever","message":"rrf fusion","fused_count":20}
+{"timestamp":"2025-11-01T03:01:12.550Z","level":"DEBUG","service":"reranker","message":"rerank complete","input":20,"output":5,"duration_ms":449}
+{"timestamp":"2025-11-01T03:01:14.210Z","level":"INFO","service":"generator","message":"answer generated","provider":"ollama","model":"llama3.1:8b","citations":3,"duration_ms":1660}
+{"timestamp":"2025-11-01T03:01:14.215Z","level":"INFO","service":"api","message":"retrieve response","latency_ms":2215,"chunks_returned":5}
+{"timestamp":"2025-11-01T04:22:07.334Z","level":"WARNING","service":"ingest-worker","message":"file unchanged, skipping","file":"architecture-notes.md","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"timestamp":"2025-11-01T04:55:01.001Z","level":"ERROR","service":"generator","message":"ollama unreachable","error":"ECONNREFUSED","url":"http://localhost:11434/v1"}
+{"timestamp":"2025-11-01T04:55:01.003Z","level":"ERROR","service":"api","message":"retrieve failed","error":"Could not reach Ollama at http://localhost:11434/v1","status":500}
+{"timestamp":"2025-11-01T04:55:45.772Z","level":"INFO","service":"generator","message":"ollama reconnected","model":"llama3.1:8b"}
+{"timestamp":"2025-11-01T05:10:00.000Z","level":"INFO","service":"rate-limiter","message":"rate limit hit","ip":"127.0.0.1","requests":61,"window_seconds":60}
+{"timestamp":"2025-11-01T05:10:00.001Z","level":"WARNING","service":"api","message":"request rejected","reason":"rate limit exceeded","ip":"127.0.0.1","status":429}
+{"timestamp":"2025-11-01T06:00:00.000Z","level":"INFO","service":"analytics","message":"daily summary","project_id":"proj-001","total_queries":42,"avg_latency_ms":1834,"top_source":"architecture-notes.md"}
+2025-11-01T07:13:22 INFO  [api] POST /projects/proj-001/ingest 202 accepted job=b9f1e2a3
+2025-11-01T07:13:22 INFO  [worker] job started file=runbook-deployments.md
+2025-11-01T07:13:24 ERROR [embedder] CUDA not available, falling back to CPU
+2025-11-01T07:13:24 INFO  [embedder] using device=cpu
+2025-11-01T07:13:27 INFO  [worker] job completed chunks=89 duration_ms=4821
+2025-11-01T07:45:00 INFO  [api] GET /analytics/proj-001 200
+2025-11-01T07:45:00 INFO  [history] query logged id=qh-00123 latency_ms=1990
+2025-11-01T08:00:01 INFO  [api] GET /health 200
+2025-11-01T08:00:01 INFO  [api] chroma=ok db=ok worker=running

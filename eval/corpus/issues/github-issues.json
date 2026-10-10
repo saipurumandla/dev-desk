@@ -1,0 +1,85 @@
+[
+  {
+    "number": 12,
+    "title": "ChromaDB collection not found after restart",
+    "state": "closed",
+    "labels": ["bug", "vector-store"],
+    "created_at": "2025-10-05T09:14:00Z",
+    "closed_at": "2025-10-06T14:30:00Z",
+    "author": "alice",
+    "body": "After restarting the backend the collection for project proj-001 raises `Collection devdocs-proj001 does not exist`. Embeddings seem to persist in chroma_data but the collection is not being loaded.\n\nSteps to reproduce:\n1. Create a project and ingest a file\n2. Restart uvicorn\n3. POST /retrieve — returns 500\n\nExpected: collection reloaded from persisted chroma_data on startup.",
+    "comments": [
+      {
+        "author": "bob",
+        "body": "Confirmed. Looks like we're calling `create_collection` on startup without checking if it already exists. Should use `get_or_create_collection` instead."
+      },
+      {
+        "author": "alice",
+        "body": "Fixed in commit a3f9c11 — switched to `get_or_create_collection`. Closing."
+      }
+    ]
+  },
+  {
+    "number": 17,
+    "title": "Ingestion job stuck in 'running' state after exception",
+    "state": "closed",
+    "labels": ["bug", "jobs"],
+    "created_at": "2025-10-12T16:40:00Z",
+    "closed_at": "2025-10-14T11:00:00Z",
+    "author": "carol",
+    "body": "If an exception is thrown mid-ingestion (e.g. corrupt PDF), the job stays in `running` state forever. The worker never marks it `failed`.\n\nReproduced by uploading a 0-byte PDF. Job ID hangs in status poll.",
+    "comments": [
+      {
+        "author": "alice",
+        "body": "The try/except in worker.py wasn't catching base `Exception`, only `ValueError`. Will broaden the catch and always update status on exit."
+      },
+      {
+        "author": "carol",
+        "body": "Fix looks good. Also worth adding a job timeout — if a job runs > 10 minutes mark it failed automatically."
+      }
+    ]
+  },
+  {
+    "number": 21,
+    "title": "BM25 scores not attached to chunks in hybrid response",
+    "state": "closed",
+    "labels": ["bug", "retrieval"],
+    "created_at": "2025-10-20T10:05:00Z",
+    "closed_at": "2025-10-20T18:22:00Z",
+    "author": "bob",
+    "body": "In the debug view, `bm25_score` is always `null` on chunks that only appeared in the BM25 results but not in the vector results. RRF fusion is working but score propagation is broken.",
+    "comments": [
+      {
+        "author": "alice",
+        "body": "Found it — in hybrid.py we only copy `bm25_score` from `bm_chunk` when the chunk also exists in vector results. If it only came from BM25 the score is never set. One-line fix in reciprocal_rank_fusion."
+      }
+    ]
+  },
+  {
+    "number": 28,
+    "title": "Rate limiter blocks health check endpoint",
+    "state": "open",
+    "labels": ["bug", "middleware"],
+    "created_at": "2025-11-01T08:30:00Z",
+    "closed_at": null,
+    "author": "dave",
+    "body": "Our uptime monitor hits GET /health every 30 seconds. Under load (many users) the health check starts returning 429 because it shares the same rate limit window as regular requests.\n\nHealth checks should be excluded from rate limiting.",
+    "comments": [
+      {
+        "author": "alice",
+        "body": "Agreed. We should whitelist `/health` in RateLimitMiddleware. Probably also `/metrics` if we add that later."
+      }
+    ]
+  },
+  {
+    "number": 31,
+    "title": "Support .rst files in document ingestion",
+    "state": "open",
+    "labels": ["enhancement", "ingestion"],
+    "created_at": "2025-11-03T14:10:00Z",
+    "closed_at": null,
+    "author": "eve",
+    "body": "Our project docs are in reStructuredText (.rst). Currently the loader rejects them with 422 unsupported extension. Adding basic rst support (strip directives, treat as plain text) would be enough to make them searchable.",
+    "comments": []
+  }
+]
