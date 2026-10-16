@@ -84,7 +84,23 @@ def test_retrieve_invalid_source_type():
 def test_retrieve_passes_source_type_to_store(mock_embed, mock_query):
     mock_embed.return_value = [0.1] * 768
     mock_query.return_value = [_raw("doc.txt", 0)]
-    retrieve("query", "col", source_type="log")
-    mock_query.assert_called_once_with(
-        "col", [0.1] * 768, 5, source_type="log"
-    )
+    with patch("app.retrieve.retriever.keyword_search", return_value=[]) as kw:
+        retrieve("query", "col", source_type="log")
+    mock_query.assert_called_once_with("col", [0.1] * 768, 50, source_type="log")
+    kw.assert_called_once_with("col", "query", 50, "log")
+
+
+def test_keyword_only_hits_are_found_and_cache_follows_writes():
+    from app.models.chunk import Chunk as C
+    from app.retrieve.keyword import _cache
+    from app.store.vector_store import delete_source, upsert_chunks
+    docs = [C(id=f"d{i}", text=t, source=f"doc{i}.md", chunk_idx=0) for i, t in
+            enumerate(["restart the payment worker", "PL-1004 issuer timeout", "onboarding buddy"])]
+    upsert_chunks("kwcol", docs, [[1.0, 0.0], [0.0, 1.0], [0.7, 0.7]])
+    with patch("app.retrieve.retriever.embed_query", return_value=[1.0, 0.0]):
+        top = retrieve("PL-1004", "kwcol", top_k=1)
+        assert top[0].source == "doc1.md"  # vector alone would say doc0
+        first = _cache[("kwcol", None)][0]
+        delete_source("kwcol", "doc1.md")
+        assert all(c.source != "doc1.md" for c in retrieve("PL-1004", "kwcol", top_k=3))
+        assert _cache[("kwcol", None)][0] != first

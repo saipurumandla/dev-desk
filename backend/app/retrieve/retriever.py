@@ -3,9 +3,13 @@ import logging
 from app.models.chunk import Chunk
 from app.models.source import VALID_SOURCE_TYPES
 from app.embed.embedder import embed_query
+from app.retrieve.keyword import keyword_search
 from app.store.vector_store import query_collection
 
 logger = logging.getLogger(__name__)
+# see eval/REPORT.md: this beat vector alone
+POOL = 50
+RRF_K = 60
 # chroma metadata a caller can use; the rest is bookkeeping
 CODE_FIELDS = ("path", "symbol", "kind", "start_line", "end_line", "commit", "language", "repo", "connector_id",
                "section", "page_end")
@@ -24,24 +28,31 @@ def retrieve(
     if source_type is not None and source_type not in VALID_SOURCE_TYPES:
         raise ValueError(f"invalid source_type: {source_type}")
 
-    raw = query_collection(collection_name, embed_query(query), top_k, source_type=source_type)
+    vector = query_collection(collection_name, embed_query(query), POOL, source_type=source_type)
+    keyword = keyword_search(collection_name, query, POOL, source_type)
+    fused: dict[tuple[str, int], float] = {}
+    items: dict[tuple[str, int], dict] = {}
+    for ranking in (vector, keyword):
+        for rank, item in enumerate(ranking):
+            key = (item["source"], item["chunk_idx"])
+            fused[key] = fused.get(key, 0.0) + 1 / (RRF_K + rank)
+            items.setdefault(key, item)  # vector first, it has the distance
 
     chunks: list[Chunk] = []
-    for item in raw:
-        score = 1.0 - item["distance"]
-        chunk_id = hashlib.sha256(
-            f"{item['source']}{item['chunk_idx']}".encode()
-        ).hexdigest()
+    for key in sorted(fused, key=fused.get, reverse=True)[:top_k]:
+        item = items[key]
+        meta = item.get("metadata", {})
         chunks.append(
             Chunk(
-                id=chunk_id,
+                id=hashlib.sha256(f"{item['source']}{item['chunk_idx']}".encode()).hexdigest(),
                 text=item["text"],
                 source=item["source"],
                 chunk_idx=item["chunk_idx"],
-                score=score,
+                # cosine for vector hits; keyword-only hits have none
+                score=1.0 - item["distance"] if "distance" in item else 0.0,
                 source_type=item.get("source_type", "document"),
-                metadata={k: str(v) for k, v in item.get("metadata", {}).items() if k in CODE_FIELDS},
-                page=int(item["metadata"]["page"]) if "page" in item.get("metadata", {}) else None,
+                metadata={k: str(v) for k, v in meta.items() if k in CODE_FIELDS},
+                page=int(meta["page"]) if "page" in meta else None,
             )
         )
     logger.debug("retrieved %d chunks query_len=%d source_type=%s", len(chunks), len(query), source_type)

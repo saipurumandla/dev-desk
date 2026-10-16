@@ -5,6 +5,7 @@ Run from the repo root with the backend venv:
 """
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -77,7 +78,22 @@ class Searcher:
             "vector (what /retrieve did)": lambda q: self.vector(q, 10),
             "hybrid, old (BM25 inside vector top 20)": lambda q: fuse(v := self.vector(q, 20), self.keyword(q, 20, among=v))[:10],
             "hybrid (vector 50 + BM25 50, RRF)": lambda q: fuse(self.vector(q, 50), self.keyword(q, 50))[:10],
+            "live /retrieve on chroma": self.live,
         }
+
+    def live(self, q: str) -> list[int]:
+        # the real app code on a real store
+        from app.retrieve.retriever import retrieve
+        index = {(c.source, c.chunk_idx): i for i, c in enumerate(self.chunks)}
+        return [index[(c.source, c.chunk_idx)] for c in retrieve(q, self.store, top_k=10)]
+
+    def load_store(self, path: Path) -> None:
+        from app.config import settings
+        from app.store import vector_store
+        settings.chroma_path = path
+        vector_store._client = None
+        self.store = "eval"
+        vector_store.upsert_chunks(self.store, self.chunks, self.vectors.tolist())
 
 
 def score(ranked: list[int], good: set[int]) -> dict:
@@ -98,6 +114,12 @@ def run(modes: dict | None = None) -> dict:
     if unlabelled:
         raise SystemExit(f"no chunk matches these labels: {unlabelled}")
     searcher = Searcher(chunks)
+    with tempfile.TemporaryDirectory() as tmp:
+        searcher.load_store(Path(tmp))
+        return _score_all(questions, chunks, searcher, modes)
+
+
+def _score_all(questions, chunks, searcher, modes):
     results = {}
     for name, search in (modes or searcher.modes()).items():
         rows, spent = [], 0.0

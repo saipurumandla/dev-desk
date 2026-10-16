@@ -8,7 +8,8 @@ the labelled file that holds the labelled phrase. No LLM judges anything. Run `p
 | keyword (BM25, all chunks) | 0.638 | 0.830 | 0.872 | 0.915 | 0.738 | 1.000 | 0.842 | 0.1 |
 | vector (what /retrieve did) | 0.532 | 0.809 | 0.851 | 0.915 | 0.671 | 1.000 | 0.816 | 4.1 |
 | hybrid, old (BM25 inside vector top 20) | 0.617 | 0.894 | 0.894 | 0.936 | 0.745 | 1.000 | 0.868 | 3.4 |
-| hybrid (vector 50 + BM25 50, RRF) | 0.638 | 0.894 | 0.894 | 0.957 | 0.759 | 1.000 | 0.868 | 3.5 |
+| hybrid (vector 50 + BM25 50, RRF) | 0.638 | 0.894 | 0.894 | 0.957 | 0.759 | 1.000 | 0.868 | 3.4 |
+| live /retrieve on chroma | 0.638 | 0.894 | 0.894 | 0.957 | 0.759 | 1.000 | 0.868 | 5.7 |
 
 ## How it works
 
@@ -31,7 +32,8 @@ the labelled file that holds the labelled phrase. No LLM judges anything. Run `p
   by keyword can never come back. With 48 chunks the top 20 is 40% of the corpus, which
   hides that; a real project has thousands of chunks.
 - Vector top 50 plus BM25 over every chunk, fused with RRF, is best or tied on every
-  column at the same cost. `/retrieve` should use it.
+  column at the same cost. `/retrieve` uses it now; the "live" row runs the real
+  `retrieve()` on a Chroma store and matches it.
 
 ## Limits of this eval
 

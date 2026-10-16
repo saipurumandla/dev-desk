@@ -39,3 +39,13 @@ def _git(cwd: Path, env: dict, *args: str) -> str:
 @pytest.fixture
 def repo_builder():
     return build_repo
+
+
+@pytest.fixture(autouse=True)
+def own_chroma(tmp_path, monkeypatch):
+    # no test touches ./chroma_data
+    from app.retrieve import keyword
+    from app.store import vector_store
+    monkeypatch.setattr("app.config.settings.chroma_path", tmp_path / "chroma")
+    monkeypatch.setattr(vector_store, "_client", None)
+    monkeypatch.setattr(keyword, "_cache", {})

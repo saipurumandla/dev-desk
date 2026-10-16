@@ -18,6 +18,16 @@ def get_client() -> chromadb.ClientAPI:
 
 
 _COLLECTION_METADATA = {"hnsw:space": "cosine"}
+# bumped on writes, the keyword index rebuilds then
+_versions: dict[str, int] = {}
+
+
+def version(collection_name: str) -> int:
+    return _versions.get(collection_name, 0)
+
+
+def _changed(collection_name: str) -> None:
+    _versions[collection_name] = version(collection_name) + 1
 
 
 def upsert_chunks(
@@ -36,6 +46,7 @@ def upsert_chunks(
             for c in chunks
         ],
     )
+    _changed(collection_name)
     logger.debug("upserted %d chunks into collection %s", len(chunks), collection_name)
 
 
@@ -44,12 +55,14 @@ def delete_chunks(collection_name: str, chunk_ids: list[str]) -> None:
         return
     col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
     col.delete(ids=chunk_ids)
+    _changed(collection_name)
     logger.debug("deleted %d chunks from collection %s", len(chunk_ids), collection_name)
 
 
 def delete_source(collection_name: str, source: str) -> None:
     col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
     col.delete(where={"source": {"$eq": source}})
+    _changed(collection_name)
 
 
 def source_metadata(collection_name: str, sources: list[str]) -> list[dict]:
@@ -113,6 +126,15 @@ def get_chunks_by_connector(
         {"id": ids[i], "text": docs[i], "metadata": metas[i]}
         for i in range(len(ids))
     ]
+
+
+def all_chunks(collection_name: str, source_type: str | None = None) -> list[dict]:
+    col = get_client().get_or_create_collection(collection_name, metadata=_COLLECTION_METADATA)
+    where = {"source_type": {"$eq": source_type}} if source_type else None
+    got = col.get(where=where, include=["documents", "metadatas"])
+    return [{"text": t, "source": m.get("source", ""), "chunk_idx": int(m.get("chunk_idx", 0)),
+             "source_type": m.get("source_type", "document"), "metadata": m}
+            for t, m in zip(got["documents"], got["metadatas"])]
 
 
 def query_collection(
