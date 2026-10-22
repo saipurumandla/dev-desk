@@ -4,21 +4,19 @@ from app.models.chunk import Chunk
 
 logger = logging.getLogger(__name__)
 
-_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-_encoder: CrossEncoder | None = None
+_encoders: dict[str, CrossEncoder] = {}
 
 
-def _get_encoder() -> CrossEncoder:
-    global _encoder
-    if _encoder is None:
-        _encoder = CrossEncoder(_MODEL)
-    return _encoder
+def _get_encoder(model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2") -> CrossEncoder:
+    if model not in _encoders:
+        _encoders[model] = CrossEncoder(model)
+    return _encoders[model]
 
 
-def rerank(query: str, chunks: list[Chunk], top_k: int = 5) -> list[Chunk]:
+def rerank(query: str, chunks: list[Chunk], top_k: int = 5, model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2") -> list[Chunk]:
     if not chunks:
         return []
-    encoder = _get_encoder()
+    encoder = _get_encoder(model)
     pairs = [(query, c.text) for c in chunks]
     scores = encoder.predict(pairs)
     ranked = sorted(zip(scores, chunks), key=lambda x: x[0], reverse=True)

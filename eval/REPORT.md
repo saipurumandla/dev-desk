@@ -6,10 +6,12 @@ the labelled file that holds the labelled phrase. No LLM judges anything. Run `p
 | Mode | recall@1 | recall@3 | recall@5 | recall@10 | MRR@10 | exact names, recall@5 | plain questions, recall@5 | ms/query |
 |---|---|---|---|---|---|---|---|---|
 | keyword (BM25, all chunks) | 0.638 | 0.830 | 0.872 | 0.915 | 0.738 | 1.000 | 0.842 | 0.1 |
-| vector (what /retrieve did) | 0.532 | 0.809 | 0.851 | 0.915 | 0.671 | 1.000 | 0.816 | 4.1 |
+| vector (what /retrieve did) | 0.532 | 0.809 | 0.851 | 0.915 | 0.671 | 1.000 | 0.816 | 3.4 |
 | hybrid, old (BM25 inside vector top 20) | 0.617 | 0.894 | 0.894 | 0.936 | 0.745 | 1.000 | 0.868 | 3.4 |
-| hybrid (vector 50 + BM25 50, RRF) | 0.638 | 0.894 | 0.894 | 0.957 | 0.759 | 1.000 | 0.868 | 3.4 |
-| live /retrieve on chroma | 0.638 | 0.894 | 0.894 | 0.957 | 0.759 | 1.000 | 0.868 | 5.7 |
+| hybrid (vector 50 + BM25 50, RRF) | 0.638 | 0.894 | 0.894 | 0.957 | 0.759 | 1.000 | 0.868 | 3.5 |
+| live /retrieve on chroma (default settings) | 0.787 | 0.915 | 0.936 | 0.979 | 0.857 | 1.000 | 0.921 | 33.3 |
+| hybrid + rerank top 20 (ms-marco-MiniLM-L-6) | 0.787 | 0.915 | 0.936 | 0.979 | 0.857 | 1.000 | 0.921 | 31.1 |
+| hybrid + rerank top 20 (bge-reranker-v2-m3) | 0.809 | 0.979 | 0.979 | 0.979 | 0.883 | 1.000 | 0.974 | 508.1 |
 
 ## How it works
 
@@ -32,8 +34,21 @@ the labelled file that holds the labelled phrase. No LLM judges anything. Run `p
   by keyword can never come back. With 48 chunks the top 20 is 40% of the corpus, which
   hides that; a real project has thousands of chunks.
 - Vector top 50 plus BM25 over every chunk, fused with RRF, is best or tied on every
-  column at the same cost. `/retrieve` uses it now; the "live" row runs the real
-  `retrieve()` on a Chroma store and matches it.
+  column at the same cost. `/retrieve` uses it.
+
+## Reranker trial
+
+A cross-encoder reads the question and each of the top 20 hybrid results together and
+orders them again. Both models were timed on one RTX 3090 after loading.
+
+- ms-marco-MiniLM-L-6: MRR 0.759 to 0.857, recall@1 0.638 to 0.787, about 30 ms a query.
+- bge-reranker-v2-m3: MRR 0.883 and recall@3 0.979, but about 500 ms a query, 16 times
+  slower, for 2.6 more points of MRR. On CPU it is slower still.
+
+Decision: the MiniLM reranker is on by default (`RERANKER`, empty turns it off). The
+"live" row runs the real `retrieve()` on a Chroma store with default settings and matches
+the MiniLM row. bge-reranker-v2-m3 is one setting away for teams with a GPU to spare.
+Qwen3-Reranker was not tried: it needs its own prompt format, not the cross-encoder API.
 
 ## Limits of this eval
 

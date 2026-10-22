@@ -49,3 +49,5 @@ def own_chroma(tmp_path, monkeypatch):
     monkeypatch.setattr("app.config.settings.chroma_path", tmp_path / "chroma")
     monkeypatch.setattr(vector_store, "_client", None)
     monkeypatch.setattr(keyword, "_cache", {})
+    # tests that want the reranker turn it on themselves
+    monkeypatch.setattr("app.config.settings.reranker", "")

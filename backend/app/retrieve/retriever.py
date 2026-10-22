@@ -3,6 +3,7 @@ import logging
 from app.models.chunk import Chunk
 from app.models.source import VALID_SOURCE_TYPES
 from app.embed.embedder import embed_query
+from app.config import settings
 from app.retrieve.keyword import keyword_search
 from app.store.vector_store import query_collection
 
@@ -39,7 +40,13 @@ def retrieve(
             items.setdefault(key, item)  # vector first, it has the distance
 
     chunks: list[Chunk] = []
-    for key in sorted(fused, key=fused.get, reverse=True)[:top_k]:
+    order = sorted(fused, key=fused.get, reverse=True)
+    if settings.reranker and len(order) > 1:
+        from app.retrieve.reranker import _get_encoder
+        pool = order[:max(top_k, settings.rerank_pool)]
+        scores = _get_encoder(settings.reranker).predict([(query, items[k]["text"]) for k in pool])
+        order = [k for _, k in sorted(zip(scores, pool), key=lambda x: -x[0])]
+    for key in order[:top_k]:
         item = items[key]
         meta = item.get("metadata", {})
         chunks.append(

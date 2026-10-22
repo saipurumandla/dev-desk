@@ -856,7 +856,7 @@
      "mrr@10": 0.5
     }
    ],
-   "ms_per_query": 4.1
+   "ms_per_query": 3.4
   },
   "hybrid, old (BM25 inside vector top 20)": {
    "rows": [
@@ -1712,9 +1712,9 @@
      "mrr@10": 0.5
     }
    ],
-   "ms_per_query": 3.4
+   "ms_per_query": 3.5
   },
-  "live /retrieve on chroma": {
+  "live /retrieve on chroma (default settings)": {
    "rows": [
     {
      "q": "how often do we rotate the api keys",
@@ -1750,7 +1750,7 @@
      "recall@3": 0.0,
      "recall@5": 0.0,
      "recall@10": 1.0,
-     "mrr@10": 0.1
+     "mrr@10": 0.125
     },
     {
      "q": "can I restart both worker hosts together",
@@ -1854,20 +1854,20 @@
     {
      "q": "when can a new hire join on-call",
      "kind": "natural",
-     "recall@1": 0.0,
+     "recall@1": 1.0,
      "recall@3": 1.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 0.5
+     "mrr@10": 1.0
     },
     {
      "q": "is it ok to use a real credit card number locally",
      "kind": "natural",
-     "recall@1": 0.0,
-     "recall@3": 0.0,
-     "recall@5": 0.0,
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 0.14285714285714285
+     "mrr@10": 1.0
     },
     {
      "q": "CHUNK_OVERLAP default",
@@ -1881,11 +1881,11 @@
     {
      "q": "what do I need to do after switching the embedding model",
      "kind": "natural",
-     "recall@1": 1.0,
+     "recall@1": 0.0,
      "recall@3": 1.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 1.0
+     "mrr@10": 0.5
     },
     {
      "q": "how fast must the on-call engineer answer",
@@ -1899,20 +1899,20 @@
     {
      "q": "customers cannot pay at all, what severity is that",
      "kind": "natural",
-     "recall@1": 0.0,
+     "recall@1": 1.0,
      "recall@3": 1.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 0.5
+     "mrr@10": 1.0
     },
     {
      "q": "why is a card never charged twice on retry",
      "kind": "natural",
-     "recall@1": 0.0,
+     "recall@1": 1.0,
      "recall@3": 1.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 0.3333333333333333
+     "mrr@10": 1.0
     },
     {
      "q": "PL-1004",
@@ -1927,10 +1927,10 @@
      "q": "which gateway codes may be retried",
      "kind": "natural",
      "recall@1": 0.0,
-     "recall@3": 1.0,
+     "recall@3": 0.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 0.3333333333333333
+     "mrr@10": 0.2
     },
     {
      "q": "what answer does the gateway give for a bad webhook signature",
@@ -1953,20 +1953,20 @@
     {
      "q": "what was the root cause of the charge timeouts in May",
      "kind": "natural",
-     "recall@1": 0.0,
+     "recall@1": 1.0,
      "recall@3": 1.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 0.5
+     "mrr@10": 1.0
     },
     {
      "q": "when did the gateway recover during the incident",
      "kind": "natural",
-     "recall@1": 0.0,
+     "recall@1": 1.0,
      "recall@3": 1.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 0.5
+     "mrr@10": 1.0
     },
     {
      "q": "how many charges failed in the timeout incident",
@@ -2016,11 +2016,11 @@
     {
      "q": "ingestion job never finishes after a corrupt pdf",
      "kind": "natural",
-     "recall@1": 0.0,
+     "recall@1": 1.0,
      "recall@3": 1.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 0.5
+     "mrr@10": 1.0
     },
     {
      "q": "issue 28",
@@ -2053,10 +2053,10 @@
      "q": "the embedder could not use the gpu",
      "kind": "natural",
      "recall@1": 0.0,
-     "recall@3": 0.0,
-     "recall@5": 0.0,
-     "recall@10": 0.0,
-     "mrr@10": 0.0
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
     },
     {
      "q": "the llm was unreachable, connection refused",
@@ -2074,7 +2074,7 @@
      "recall@3": 0.0,
      "recall@5": 0.0,
      "recall@10": 1.0,
-     "mrr@10": 0.1
+     "mrr@10": 0.14285714285714285
     },
     {
      "q": "where are ledger balances rounded to cents",
@@ -2092,7 +2092,7 @@
      "recall@3": 1.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
-     "mrr@10": 0.3333333333333333
+     "mrr@10": 0.5
     },
     {
      "q": "function that returns the balance of an account over http",
@@ -2133,14 +2133,870 @@
     {
      "q": "Server.Start",
      "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    }
+   ],
+   "ms_per_query": 33.3
+  },
+  "hybrid + rerank top 20 (ms-marco-MiniLM-L-6)": {
+   "rows": [
+    {
+     "q": "how often do we rotate the api keys",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "what to do first when a key leaked",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "BILLING_API_KEY_NEXT",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "the card charging process has a growing backlog, how do I bring it back",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 0.0,
+     "recall@5": 0.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.125
+    },
+    {
+     "q": "can I restart both worker hosts together",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "billing-ctl retries pause",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "error rate doubled after we shipped, how to go back to the previous version",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "are database migrations undone when reverting a release",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "search finds nothing although the project has files",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "how many requests per minute can a client make",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "do uptime monitor pings count against the throttle",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "RATE_LIMIT_WINDOW",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "how is a webhook request signed",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "when does the service try sending a notification again if my endpoint is down",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "X-Billing-Signature",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "when can a new hire join on-call",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "is it ok to use a real credit card number locally",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "CHUNK_OVERLAP default",
+     "kind": "exact",
      "recall@1": 0.0,
      "recall@3": 1.0,
      "recall@5": 1.0,
      "recall@10": 1.0,
      "mrr@10": 0.5
+    },
+    {
+     "q": "what do I need to do after switching the embedding model",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
+    },
+    {
+     "q": "how fast must the on-call engineer answer",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "customers cannot pay at all, what severity is that",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "why is a card never charged twice on retry",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "PL-1004",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "which gateway codes may be retried",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 0.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.2
+    },
+    {
+     "q": "what answer does the gateway give for a bad webhook signature",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "card declined by the issuer error code",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "what was the root cause of the charge timeouts in May",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "when did the gateway recover during the incident",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "how many charges failed in the timeout incident",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "what embedding model does the system use",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "how are keyword and vector results combined",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "known limitations of the system",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "chroma collection missing after a restart",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "ingestion job never finishes after a corrupt pdf",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "issue 28",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "support restructuredtext docs",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "bm25_score is null",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "the embedder could not use the gpu",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
+    },
+    {
+     "q": "the llm was unreachable, connection refused",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 0.0,
+     "recall@5": 0.0,
+     "recall@10": 0.0,
+     "mrr@10": 0.0
+    },
+    {
+     "q": "rate limit exceeded warning in the logs",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 0.0,
+     "recall@5": 0.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.14285714285714285
+    },
+    {
+     "q": "where are ledger balances rounded to cents",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "Ledger.post",
+     "kind": "exact",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
+    },
+    {
+     "q": "function that returns the balance of an account over http",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "post_entry",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "typescript client that loads a balance",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
+    },
+    {
+     "q": "which port does the go server listen on",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.3333333333333333
+    },
+    {
+     "q": "Server.Start",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
     }
    ],
-   "ms_per_query": 5.7
+   "ms_per_query": 31.1
+  },
+  "hybrid + rerank top 20 (bge-reranker-v2-m3)": {
+   "rows": [
+    {
+     "q": "how often do we rotate the api keys",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "what to do first when a key leaked",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "BILLING_API_KEY_NEXT",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "the card charging process has a growing backlog, how do I bring it back",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.3333333333333333
+    },
+    {
+     "q": "can I restart both worker hosts together",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "billing-ctl retries pause",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "error rate doubled after we shipped, how to go back to the previous version",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "are database migrations undone when reverting a release",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "search finds nothing although the project has files",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "how many requests per minute can a client make",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "do uptime monitor pings count against the throttle",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "RATE_LIMIT_WINDOW",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "how is a webhook request signed",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
+    },
+    {
+     "q": "when does the service try sending a notification again if my endpoint is down",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "X-Billing-Signature",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "when can a new hire join on-call",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "is it ok to use a real credit card number locally",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "CHUNK_OVERLAP default",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "what do I need to do after switching the embedding model",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "how fast must the on-call engineer answer",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "customers cannot pay at all, what severity is that",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "why is a card never charged twice on retry",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "PL-1004",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "which gateway codes may be retried",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
+    },
+    {
+     "q": "what answer does the gateway give for a bad webhook signature",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "card declined by the issuer error code",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "what was the root cause of the charge timeouts in May",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "when did the gateway recover during the incident",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "how many charges failed in the timeout incident",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "what embedding model does the system use",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "how are keyword and vector results combined",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "known limitations of the system",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "chroma collection missing after a restart",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "ingestion job never finishes after a corrupt pdf",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "issue 28",
+     "kind": "exact",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
+    },
+    {
+     "q": "support restructuredtext docs",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "bm25_score is null",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "the embedder could not use the gpu",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "the llm was unreachable, connection refused",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 0.0,
+     "recall@5": 0.0,
+     "recall@10": 0.0,
+     "mrr@10": 0.0
+    },
+    {
+     "q": "rate limit exceeded warning in the logs",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "where are ledger balances rounded to cents",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
+    },
+    {
+     "q": "Ledger.post",
+     "kind": "exact",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.5
+    },
+    {
+     "q": "function that returns the balance of an account over http",
+     "kind": "natural",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "post_entry",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    },
+    {
+     "q": "typescript client that loads a balance",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.3333333333333333
+    },
+    {
+     "q": "which port does the go server listen on",
+     "kind": "natural",
+     "recall@1": 0.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 0.3333333333333333
+    },
+    {
+     "q": "Server.Start",
+     "kind": "exact",
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr@10": 1.0
+    }
+   ],
+   "ms_per_query": 508.1
   }
  }
 }

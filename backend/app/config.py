@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     ocr_server_url: str = ""               # vllm server with the OCR model, faster
     # "ask the whole document": bigger docs are read in parts
     doc_max_context: int = 16384           # tokens; 27B at 16K fits one 24 GB GPU
+
+    # re-scores top results (eval/REPORT.md), empty = off
+    reranker: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    rerank_pool: int = 20
     ocr_start_timeout: int = 600           # first start downloads the models
     ocr_page_timeout: int = 300
 

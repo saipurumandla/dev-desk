@@ -104,3 +104,19 @@ def test_keyword_only_hits_are_found_and_cache_follows_writes():
         delete_source("kwcol", "doc1.md")
         assert all(c.source != "doc1.md" for c in retrieve("PL-1004", "kwcol", top_k=3))
         assert _cache[("kwcol", None)][0] != first
+
+
+def test_reranker_reorders_the_pool(monkeypatch):
+    from unittest.mock import MagicMock
+    from app.models.chunk import Chunk as C
+    from app.store.vector_store import upsert_chunks
+    docs = [C(id=f"r{i}", text=t, source=f"r{i}.md", chunk_idx=0) for i, t in
+            enumerate(["general notes", "how to rotate keys every 90 days", "key rotation history"])]
+    upsert_chunks("rrcol", docs, [[1.0, 0.0], [0.0, 1.0], [0.6, 0.8]])
+    encoder = MagicMock()
+    encoder.predict.side_effect = lambda pairs: [5.0 if "90 days" in t else 0.0 for _, t in pairs]
+    monkeypatch.setattr("app.config.settings.reranker", "some/model")
+    with patch("app.retrieve.reranker._get_encoder", return_value=encoder) as get, \
+         patch("app.retrieve.retriever.embed_query", return_value=[1.0, 0.0]):
+        top = retrieve("rotate keys", "rrcol", top_k=1)
+    assert top[0].source == "r1.md" and get.call_args.args == ("some/model",)

@@ -78,8 +78,16 @@ class Searcher:
             "vector (what /retrieve did)": lambda q: self.vector(q, 10),
             "hybrid, old (BM25 inside vector top 20)": lambda q: fuse(v := self.vector(q, 20), self.keyword(q, 20, among=v))[:10],
             "hybrid (vector 50 + BM25 50, RRF)": lambda q: fuse(self.vector(q, 50), self.keyword(q, 50))[:10],
-            "live /retrieve on chroma": self.live,
+            "live /retrieve on chroma (default settings)": self.live,
+            "hybrid + rerank top 20 (ms-marco-MiniLM-L-6)": lambda q: self.reranked(q, "cross-encoder/ms-marco-MiniLM-L-6-v2"),
+            "hybrid + rerank top 20 (bge-reranker-v2-m3)": lambda q: self.reranked(q, "BAAI/bge-reranker-v2-m3"),
         }
+
+    def reranked(self, q: str, model: str) -> list[int]:
+        from app.retrieve.reranker import _get_encoder
+        top = fuse(self.vector(q, 50), self.keyword(q, 50))[:20]
+        scores = _get_encoder(model).predict([(q, self.chunks[i].text) for i in top])
+        return [i for _, i in sorted(zip(scores, top), key=lambda x: -x[0])][:10]
 
     def live(self, q: str) -> list[int]:
         # the real app code on a real store
@@ -121,7 +129,10 @@ def run(modes: dict | None = None) -> dict:
 
 def _score_all(questions, chunks, searcher, modes):
     results = {}
-    for name, search in (modes or searcher.modes()).items():
+    modes = modes or searcher.modes()
+    for search in modes.values():
+        search("warm up")  # model loading is not query time
+    for name, search in modes.items():
         rows, spent = [], 0.0
         for q in questions:
             t = time.perf_counter()
