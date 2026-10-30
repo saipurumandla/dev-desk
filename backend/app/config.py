@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     # re-scores top results (eval/REPORT.md), empty = off
     reranker: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     rerank_pool: int = 20
+
+    # read-only MCP server (python -m app.mcp)
+    mcp_tokens_path: Path = Path("./mcp_tokens.json")
+    mcp_backend_url: str = "http://127.0.0.1:8000"
     ocr_start_timeout: int = 600           # first start downloads the models
     ocr_page_timeout: int = 300
 
