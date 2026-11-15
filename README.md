@@ -19,6 +19,8 @@ Ollama by default.
 | **Code**: answers point at `path:line`, the file opens with line numbers | **Related**: an issue shows the commits that fixed it and the functions they touched |
 | ![Symbol search](docs/screenshots/symbols.png) | ![Whole document](docs/screenshots/whole-doc.png) |
 | **Find symbol**: exact names first, then similar code | **Ask the whole document**: the full text goes to the model, answers cite pages |
+| ![Incidents](docs/screenshots/incidents.png) | ![Incident draft](docs/screenshots/incident-draft.png) |
+| **Incidents**: log spikes next to commits and new issues, with the log lines | **Incident summary**: a cited draft from the local model, edited before it is saved |
 
 The look is an editor (slate panes, file tabs, status bar). See [DESIGN.md](DESIGN.md).
 
@@ -26,17 +28,19 @@ The look is an editor (slate panes, file tabs, status bar). See [DESIGN.md](DESI
 
 ```
 frontend (Next.js 16, React 19, Tailwind 4)
-    └── chat · upload · connectors · activity · symbols · code view · command palette (Ctrl K)
+    └── chat · upload · connectors · incidents · activity · symbols · code view · command palette (Ctrl K)
 
 backend (FastAPI, Python 3.13)
     ├── ingest/      parsers per file type · PDF OCR (PaddleOCR-VL) · heading chunker · tree-sitter code chunker
     ├── embed/       sentence-transformers all-mpnet-base-v2
     ├── store/       ChromaDB 1.x · SQLite for projects, jobs, history
-    ├── retrieve/    hybrid BM25 + vector with RRF · reranker · source type filter · cache
+    ├── retrieve/    vector + BM25 over every chunk, RRF, cross-encoder rerank (measured in eval/)
     ├── llm/         Ollama (default) or OpenAI, streamed over SSE · whole document answers
     ├── connectors/  GitHub issues, HTTP logs and git repos (commits linked to issues), scheduler
     ├── archive/     moves old connector items out of search, restore by id
     ├── history/     every answered question, with time and grounding
+    ├── incidents/   log volume per 5 min · spike detection · timeline · drafted summaries
+    ├── mcp/         read-only MCP server: search, get_chunk, incident_timeline
     └── analytics/   per project volume, latency, top sources
 ```
 
@@ -112,6 +116,61 @@ if it fits `DOC_MAX_CONTEXT` the full text goes to the model, a bigger one is re
 and the notes are put together. Answers cite pages like (p. 12). Documents never go to a
 cloud model unless you set `LLM_PROVIDER=openai`.
 
+## Incidents
+
+Log entries from HTTP log connectors are counted per service and level in 5 minute
+buckets. A bucket is a spike when it is far above the hour before it (z-score against a
+rolling mean, with a floor so quiet services do not page on 3 lines). Change the window,
+z and minimum count per service with `PUT /incidents/{project}/rules/{service}`.
+
+The **Incidents** tab shows spikes, commits from git connectors and new GitHub issues in
+one table, in time order. Open a spike to read its log lines. **Draft a summary** has the
+local model write a cited summary from those rows only; nothing is saved until you edit
+and save it. DevDesk never pages anyone and never rolls anything back.
+
+## Search quality
+
+`eval/` holds 47 labelled questions over a fixed corpus and a script that scores
+retrieval modes with recall@k and MRR, no LLM judge (`python eval/run_eval.py`). From
+`eval/REPORT.md`:
+
+| Search | recall@1 | MRR@10 | ms/query |
+|---|---|---|---|
+| vector only (before) | 0.532 | 0.671 | 3 |
+| vector + BM25, RRF | 0.638 | 0.759 | 4 |
+| + MiniLM reranker (default) | 0.787 | 0.857 | 33 |
+| + bge-reranker-v2-m3 | 0.809 | 0.883 | 508 |
+
+Set `RERANKER=BAAI/bge-reranker-v2-m3` for the bigger model, or `RERANKER=` to turn it off.
+
+## MCP server (read-only)
+
+Let an editor's assistant search DevDesk. Tools: `list_projects`, `search`, `get_chunk`,
+`incident_timeline`. There are no write tools. Each token names the projects and scopes
+(`search`, `incidents`) it may use; only a hash of it is stored, in `mcp_tokens.json`.
+
+```bash
+cd backend
+python -m app.mcp new-token --name my-editor --projects <project id> --scopes search,incidents
+python -m app.mcp http --port 8790        # or: MCP_TOKEN=<token> python -m app.mcp stdio
+```
+
+VS Code (`.vscode/mcp.json`):
+
+```json
+{ "servers": { "devdesk": { "type": "http", "url": "http://127.0.0.1:8790/mcp",
+  "headers": { "Authorization": "Bearer <token>" } } } }
+```
+
+Cursor (`~/.cursor/mcp.json`):
+
+```json
+{ "mcpServers": { "devdesk": { "url": "http://127.0.0.1:8790/mcp",
+  "headers": { "Authorization": "Bearer <token>" } } } }
+```
+
+The MCP server asks the DevDesk API for everything, so the backend must be running.
+
 ## API
 
 | Method | Path | Description |
@@ -133,6 +192,10 @@ cloud model unless you set `LLM_PROVIDER=openai`.
 | GET  | /related/{project_id}/issues/{number} | Commits linked to an issue and what they touched |
 | GET  | /documents/{project_id}?source= | The parts of one document, in order |
 | POST | /documents/{project_id}/ask | Answer from a whole document (SSE) |
+| GET  | /incidents/{project_id}/timeline?start=&end= | Spikes, commits and new issues in a window |
+| GET  | /incidents/{project_id}/logs?service=&level=&start=&end= | Log lines behind a spike |
+| POST | /incidents/{project_id}/draft | Drafted summary of a window (SSE) |
+| GET/POST/PUT | /incidents/{project_id}/reports | Saved incident reports |
 | GET  | /analytics/{project_id} | Question volume, latency, top sources |
 
 ## Environment

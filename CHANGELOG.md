@@ -1,5 +1,18 @@
 # Changelog
 
+## v9.0.0 — November 2026
+
+Incident desk, and search judged by numbers.
+
+- Log volume per service and level in 5 minute buckets, from connector syncs
+- Spike detection with a rolling z-score, rules per service
+- Incidents tab: spikes, commits and new issues in one time ordered table, with log lines
+- Drafted incident summary with citations from the local model, edited before saving
+- Retrieval eval: 47 labelled questions, recall@k and MRR, report in eval/REPORT.md
+- Search is now vector + BM25 over every chunk, fused with RRF (MRR 0.671 to 0.759),
+  then reranked by a cross-encoder (to 0.857); both chosen from the eval
+- Read-only MCP server over stdio and HTTP with per project, per scope tokens
+
 ## v8.0.0 — August 2026
 
 Code and big documents. Most questions are really "where in our code is this", and big
