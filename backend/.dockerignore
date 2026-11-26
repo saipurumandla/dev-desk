@@ -1,0 +1,8 @@
+.env
+chroma_data
+repos
+*.db
+mcp_tokens.json
+__pycache__
+.pytest_cache
+tests
