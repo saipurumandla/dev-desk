@@ -15,13 +15,17 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 
 COPY app/ app/
 
-RUN mkdir -p /data/chroma /data/logs && chown -R appuser:appgroup /data
+RUN mkdir -p /data/chroma /data/logs /data/repos /data/hf && chown -R appuser:appgroup /data
 
 USER appuser
 
+# appuser has no home, models and clones go to the volume
 ENV CHROMA_PATH=/data/chroma \
     DB_PATH=/data/devdesk.db \
-    LOG_FILE=/data/logs/devdesk.log
+    LOG_FILE=/data/logs/devdesk.log \
+    REPOS_PATH=/data/repos \
+    MCP_TOKENS_PATH=/data/mcp_tokens.json \
+    HF_HOME=/data/hf
 
 EXPOSE 8000
 
