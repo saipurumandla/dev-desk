@@ -92,7 +92,7 @@ def build(http_url: str | None = None) -> MCPServer:
 
     @mcp.tool(annotations=READ_ONLY)
     async def incident_timeline(project_id: str, start: str, end: str) -> list[dict]:
-        """Log spikes, commits and new issues between two UTC times like 2026-09-05T08:00."""
+        """Log spikes, commits and new issues between two ISO times, UTC unless they have an offset."""
         need(project_id, "incidents")
         return await backend("GET", f"/incidents/{project_id}/timeline", params={"start": start, "end": end})
 

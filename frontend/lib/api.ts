@@ -391,7 +391,11 @@ export interface TimelineEvent {
 
 export async function fetchTimeline(projectId: string, start: string, end: string): Promise<TimelineEvent[]> {
   const res = await fetch(`${BASE}/incidents/${projectId}/timeline?${new URLSearchParams({ start, end })}`);
-  if (!res.ok) throw new Error("could not load the timeline");
+  if (!res.ok) {
+    // 422 tells what is wrong, like end before start
+    const body = await res.json().catch(() => ({}));
+    throw new Error(typeof body.detail === "string" ? body.detail : "could not load the timeline");
+  }
   return res.json();
 }
 

@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.connectors.commit_links import events_between
-from app.incidents.buckets import get_rules, series, set_rule
+from app.incidents.buckets import get_rules, parse_time, series, set_rule
 from app.incidents.draft import draft_summary
 from app.incidents.reports import Report, ReportIn, get_report, list_reports, save_report
 from app.incidents.spikes import Spike, SpikeRule, detect, fill
@@ -22,6 +22,16 @@ class RuleIn(BaseModel):
     window: int = Field(12, ge=3, le=288)
     z: float = Field(3.0, ge=1.0, le=20.0)
     min_count: int = Field(5, ge=1, le=100000)
+
+
+def window(start: str, end: str) -> tuple[str, str]:
+    # buckets are naive utc, so turn Z or +02:00 into that
+    a, b = parse_time(start), parse_time(end)
+    if a is None or b is None:
+        raise HTTPException(status_code=422, detail="start and end must be ISO times like 2026-09-05T08:00")
+    if b <= a:
+        raise HTTPException(status_code=422, detail="end must be after start")
+    return a.isoformat(timespec="minutes"), b.isoformat(timespec="minutes")
 
 
 async def _project(project_id: str):
@@ -47,7 +57,7 @@ async def find_spikes(project_id: str, start: str, end: str) -> list[Spike]:
 @router.get("/{project_id}/spikes")
 async def spikes(project_id: str, start: str = Query(...), end: str = Query(...)) -> list[dict]:
     await _project(project_id)
-    return [asdict(s) for s in await find_spikes(project_id, start, end)]
+    return [asdict(s) for s in await find_spikes(project_id, *window(start, end))]
 
 
 @router.get("/{project_id}/rules")
@@ -79,13 +89,14 @@ async def timeline_events(project_id: str, start: str, end: str) -> list[dict]:
 @router.get("/{project_id}/timeline")
 async def timeline(project_id: str, start: str = Query(...), end: str = Query(...)) -> list[dict]:
     await _project(project_id)
-    return await timeline_events(project_id, start, end)
+    return await timeline_events(project_id, *window(start, end))
 
 
 @router.get("/{project_id}/logs")
 async def spike_logs(project_id: str, service: str, level: str, start: str, end: str,
                      limit: int = Query(50, ge=1, le=500)) -> list[dict]:
     project = await _project(project_id)
+    start, end = window(start, end)
     rows = [r for r in log_chunks(project.collection_name, service, level) if start <= str(r.get("log_time", "")) < end]
     rows.sort(key=lambda r: r["log_time"])
     return [{"id": r["id"], "time": r["log_time"], "text": compact(r["text"]), "source": r.get("source", "")} for r in rows[:limit]]
@@ -108,6 +119,7 @@ class Window(BaseModel):
 @router.post("/{project_id}/draft")
 async def draft(project_id: str, w: Window) -> StreamingResponse:
     project = await _project(project_id)
+    w.start, w.end = window(w.start, w.end)
     events = await timeline_events(project_id, w.start, w.end)
     if not events:
         raise HTTPException(status_code=422, detail="nothing in this window to summarise")

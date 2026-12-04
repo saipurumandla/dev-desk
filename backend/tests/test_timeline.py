@@ -16,7 +16,7 @@ async def db(tmp_path, monkeypatch):
         await init()
 
 
-async def call(path, **params):
+async def get(path, **params):
     from app.api.incidents import router
     app = FastAPI()
     app.include_router(router)
@@ -28,15 +28,23 @@ async def call(path, **params):
     with patch("app.api.incidents.get_project", AsyncMock(return_value=SimpleNamespace(id="p1", collection_name="col"))), \
          patch("app.api.incidents.log_chunks", logs):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
-            return (await c.get(path, params=params)).json()
+            return await c.get(path, params=params)
 
 
-async def test_timeline_puts_deploy_spike_and_reports_in_order(db):
+async def call(path, **params):
+    return (await get(path, **params)).json()
+
+
+async def record_spike():
     logs = []
     for i, n in enumerate([3] * 24 + [40, 55]):
         t = f"2026-09-05T{8 + i * 5 // 60:02d}:{i * 5 % 60:02d}:30Z"
         logs += [log_fields({"timestamp": t, "level": "error", "service": "worker"})] * n
     await record_logs("p1", logs)
+
+
+async def test_timeline_puts_deploy_spike_and_reports_in_order(db):
+    await record_spike()
     await record_commits("p1", "billing", [
         {"sha": "c1", "date": "2026-09-05T11:55:00+02:00", "author": "Ana", "message": "retry without backoff\n\nbody", "files": ["app/worker.py"]},
         {"sha": "c0", "date": "2026-09-01T09:00:00Z", "author": "Ana", "message": "old", "files": []},
@@ -54,3 +62,22 @@ async def test_timeline_puts_deploy_spike_and_reports_in_order(db):
 async def test_logs_of_a_spike_are_cut_to_the_window(db):
     rows = await call("/incidents/p1/logs", service="worker", level="error", start="2026-09-05T10:00", end="2026-09-05T10:10")
     assert [(r["id"], r["text"]) for r in rows] == [("a", "ERROR charge timeout")]
+
+
+@pytest.mark.parametrize("start, end", [
+    ("2026-09-05T08:00Z", "2026-09-05T12:00Z"),
+    ("2026-09-05T08:00:00+00:00", "2026-09-05T12:00"),
+    ("2026-09-05T10:00:00+02:00", "2026-09-05T14:00:00+02:00"),
+])
+async def test_window_with_offset_finds_same_spike(db, start, end):
+    await record_spike()
+    events = await call("/incidents/p1/timeline", start=start, end=end)
+    assert [(e["kind"], e["time"]) for e in events] == [("spike", "2026-09-05T10:00")]
+
+
+@pytest.mark.parametrize("path", ["timeline", "spikes", "logs"])
+@pytest.mark.parametrize("start, end", [("abc", "2026-09-05T12:00"), ("2026-09-05T12:00", "2026-09-05T08:00")])
+async def test_bad_window_is_422(db, path, start, end):
+    extra = {"service": "worker", "level": "error"} if path == "logs" else {}
+    resp = await get(f"/incidents/p1/{path}", start=start, end=end, **extra)
+    assert resp.status_code == 422
