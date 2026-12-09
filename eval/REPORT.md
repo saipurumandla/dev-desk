@@ -57,3 +57,21 @@ Qwen3-Reranker was not tried: it needs its own prompt format, not the cross-enco
 - The log parser keeps only time, level and message of a JSON log line; fields like
   `service` or `model` are dropped and can not be searched.
 - The labels were written by the same person who wrote the corpus.
+
+## Answer model
+
+`python eval/answer_check.py` asks the local model every question with the top 5 parts
+from the default search (hybrid + MiniLM rerank), same prompt as the chat. A question is
+answered when its labelled phrase is in the answer, and cited right when one of its [n]
+points at a part that holds the phrase. Still no LLM judge. One RTX 3090, Ollama, Q4_K_M,
+thinking off. Results per model in `eval/answers.json`.
+
+| Model | answered | cited right | wrong [n] | s/answer |
+|---|---|---|---|---|
+| qwen3.6:27b (default) | 0.830 | 0.915 | 0 | 2.7 |
+| qwen3.8:27b-q4_K_M | 0.809 | 0.915 | 0 | 4.7 |
+
+Decision: keep qwen3.6:27b. qwen3.8 cites the same parts and misses one more phrase, and
+takes 1.7 times as long per answer. One question is 2 points here, so the two are a tie
+on quality; speed decides. Most misses are wording ("every 90 days" said another way),
+not wrong answers. Try again when the next model is out, it is one command.
