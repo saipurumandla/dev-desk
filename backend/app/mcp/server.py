@@ -1,4 +1,5 @@
 import os
+import uuid
 from typing import Any
 
 import httpx
@@ -95,5 +96,20 @@ def build(http_url: str | None = None) -> MCPServer:
         """Log spikes, commits and new issues between two ISO times, UTC unless they have an offset."""
         need(project_id, "incidents")
         return await backend("GET", f"/incidents/{project_id}/timeline", params={"start": start, "end": end})
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def incident_reports(project_id: str) -> list[dict]:
+        """Saved incident reports of a project, newest window first, without the text."""
+        need(project_id, "incidents")
+        rows = await backend("GET", f"/incidents/{project_id}/reports")
+        return [{k: r[k] for k in ("id", "title", "start", "end", "updated_at")} for r in rows]
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def get_incident_report(project_id: str, report_id: str) -> dict:
+        """One saved incident report with its text, as people edited it."""
+        need(project_id, "incidents")
+        # goes into the url path, so no "../" tricks
+        report_id = str(uuid.UUID(report_id))
+        return await backend("GET", f"/incidents/{project_id}/reports/{report_id}")
 
     return mcp
