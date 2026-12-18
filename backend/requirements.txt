@@ -21,3 +21,5 @@ httpx==0.28.1
 respx==0.23.1
 structlog==25.5.0
 mcp==2.3.0
+# not used directly, torch and hf pull it in, pin for lock fixes
+filelock==4.6.1
