@@ -1,5 +1,29 @@
 # Changelog
 
+## v10.0.0 (December 2026)
+
+Security updates, and the docker setup works again.
+
+- next 16.2.4 to 16.4.6: the Next.js advisories from May to October (middleware bypass,
+  cache poisoning, image optimizer SSRF and RCE), sharp 0.35.5 and postcss 8.5.23 with it
+- Frontend dev tools updated for their advisories (vite, vitest, undici, js-yaml,
+  brace-expansion, nanoid, zod and others), cross-spawn and minimatch in December
+- Backend: pypdf 6.21.4 (many slow or memory heavy PDF cases), python-multipart 0.0.34,
+  pydantic-settings 2.16.3, sentence-transformers 5.7.0, filelock 4.6.1
+- Docker: images on Node 24 and Python 3.13 (the frontend image did not build since
+  Next 16), CPU torch, git in the backend image, `.dockerignore` keeps `.env` files out
+- Docker: compose defaults to the local Ollama model, clones, MCP tokens and the model
+  cache go to the data volume (uploads and git syncs failed with permission denied)
+- Incident windows take times with `Z` or an offset, bad windows answer 422 instead of an
+  empty list or a 500
+- Answer check for local models (`eval/answer_check.py`); qwen3.8:27b was not better
+  than qwen3.6:27b here, so the default stays
+- MCP: `incident_reports` and `get_incident_report`, read-only, scope `incidents`
+- Phones: the side pane opens from a button in the top bar, tabs show only icons, so
+  chat and incidents get the full width (before, the pane took 240 of 390 px)
+- Not fixed yet: chromadb advisories for its server mode (DevDesk uses the embedded
+  store) and orjson advisories from December, neither has a fixed release
+
 ## v9.0.0 — November 2026
 
 Incident desk, and search judged by numbers.

@@ -58,6 +58,23 @@ npm install
 npm run dev
 ```
 
+### Docker
+
+```bash
+cp .env.example .env      # then set SESSION_SECRET, DEVDESK_USERS and OLLAMA_BASE_URL
+docker compose up -d --build
+```
+
+Open http://localhost:3000 and log in with a user from `DEVDESK_USERS`. Data, git clones
+and the downloaded embedding models live in the `devdesk_data` volume. The backend image
+uses CPU torch, search does not need a GPU.
+
+Answers need an Ollama. For one on the host set
+`OLLAMA_BASE_URL=http://host.docker.internal:11434/v1` (Ollama must listen on more than
+127.0.0.1, e.g. `OLLAMA_HOST=0.0.0.0`). Or set `OLLAMA_BASE_URL=http://ollama:11434/v1`
+and start the one in the stack with `docker compose --profile ollama up -d`, then
+`docker compose exec ollama ollama pull qwen3.6:27b`.
+
 ### Upgrading from chromadb 0.4
 
 New chromadb cant read the old store. Run this once, it moves the old folder to
@@ -124,7 +141,8 @@ rolling mean, with a floor so quiet services do not page on 3 lines). Change the
 z and minimum count per service with `PUT /incidents/{project}/rules/{service}`.
 
 The **Incidents** tab shows spikes, commits from git connectors and new GitHub issues in
-one table, in time order. Open a spike to read its log lines. **Draft a summary** has the
+one table, in time order. Times are UTC; the API also takes times with an offset
+(`2026-09-05T10:00+02:00`) and answers 422 when the window is not valid. Open a spike to read its log lines. **Draft a summary** has the
 local model write a cited summary from those rows only; nothing is saved until you edit
 and save it. DevDesk never pages anyone and never rolls anything back.
 
@@ -143,10 +161,14 @@ retrieval modes with recall@k and MRR, no LLM judge (`python eval/run_eval.py`).
 
 Set `RERANKER=BAAI/bge-reranker-v2-m3` for the bigger model, or `RERANKER=` to turn it off.
 
+`python eval/answer_check.py` checks the answer model the same way: is the labelled fact
+in the answer, and does a citation point at the right part. qwen3.6:27b answered 0.830
+at 2.7 s, qwen3.8:27b 0.809 at 4.7 s, so the default stays qwen3.6:27b.
+
 ## MCP server (read-only)
 
 Let an editor's assistant search DevDesk. Tools: `list_projects`, `search`, `get_chunk`,
-`incident_timeline`. There are no write tools. Each token names the projects and scopes
+`incident_timeline`, `incident_reports`, `get_incident_report`. There are no write tools. Each token names the projects and scopes
 (`search`, `incidents`) it may use; only a hash of it is stored, in `mcp_tokens.json`.
 
 ```bash
