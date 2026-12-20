@@ -35,3 +35,14 @@ describe("AppShell on a phone", () => {
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
   });
 });
+
+describe("StatusBar", () => {
+  it("keeps one line and shows the shortcut only on wide screens", async () => {
+    const { StatusBar } = await import("../StatusBar");
+    render(<StatusBar projectName="a very long project name" status="12 spikes · 3 commits · 4 issues" />);
+    const bar = document.querySelector("footer")!;
+    expect(bar.className).toContain("whitespace-nowrap");
+    expect(screen.getByText("Ctrl K").parentElement!.className).toContain("hidden md:inline");
+    expect(screen.getByText("a very long project name").className).toContain("truncate");
+  });
+});
